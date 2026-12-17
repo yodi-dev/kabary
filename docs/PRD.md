@@ -6,7 +6,7 @@
 | **Domain Target** | `https://kabary.awanbeo.my.id` |
 | **Ekosistem** | Produk Digital Mandiri Awanbeo (`awanbeo.my.id` — selaras dengan Kasiry, Cataty, Undangy, Pesany) |
 | **Model Bisnis** | Self-Service B2B SaaS (Starter Gratis + Pro Sekolah Rp 299.000 Sekali Bayar + Add-on Gengsi & Layanan) |
-| **Dokumen Terkait** | [SITEMAP.md](./SITEMAP.md) · [USERFLOW.md](./USERFLOW.md) |
+| **Dokumen Terkait** | [SITEMAP.md](./SITEMAP.md) · [USERFLOW.md](./USERFLOW.md) · [SYSTEM-SPEC.md](./SYSTEM-SPEC.md) · [DATA-API-SPEC.md](./DATA-API-SPEC.md) · [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) |
 | **Status Dokumen** | Final Baseline v1.0 — Siap ke Tahap 2 (Analisis & Kebutuhan Sistem) |
 | **Tanggal Pembaruan** | 17 Desember 2026 |
 
@@ -109,8 +109,8 @@ Sumber pendapatan tambahan di atas lisensi inti tanpa memaksa sekolah berlanggan
 ## 6. Roadmap Pengembangan (5 Tahap)
 
 * **Tahap 1 — PRD, Sitemap & User Flow *(Selesai — Baseline v1.0)*:** Penetapan visi Kabary, skema Freemium Starter + Pro Sekali Bayar + Add-on, peta rute ([SITEMAP.md](./SITEMAP.md)), dan alur pengguna ([USERFLOW.md](./USERFLOW.md)).
-* **Tahap 2 — Analisis & Kebutuhan Sistem:** Penyusunan spesifikasi kebutuhan fungsional & non-fungsional, perancangan ERD/skema database baru (termasuk lisensi level akun & add-on), serta kontrak API.
-* **Tahap 3 — Desain Sistem:** Penetapan *design tokens* Awanbeo/Kabary, tipografi, komponen UI, variasi tema portal, dan tata letak dokumen cetak A4.
+* **Tahap 2 — Analisis & Kebutuhan Sistem *(Selesai)*:** Penyusunan spesifikasi kebutuhan fungsional/non-fungsional ([SYSTEM-SPEC.md](./SYSTEM-SPEC.md)), perancangan ERD/skema database baru (lisensi permanen level akun, add-on, kunci cek fleksibel), dan kontrak API ([DATA-API-SPEC.md](./DATA-API-SPEC.md)).
+* **Tahap 3 — Desain Sistem *(Selesai)*:** Penetapan *design tokens* Kabary (*Civic Teal Ink & Brass Seal*) di [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md), tipografi (`Newsreader`, `Plus Jakarta Sans`, `JetBrains Mono`), 5 preset tema portal instansi, panduan *copywriting*, dan layout dokumen cetak A4.
 * **Tahap 4 — Prototype UI/UX di Figcraft (MCP):** Pembuatan prototipe interaktif seluruh layar utama di Figcraft untuk validasi pengalaman pengguna sebelum penulisan ulang kode.
 * **Tahap 5 — Implementasi & Penyelarasan Kode Kabary:** Refactor codebase dari basis MVP saat ini ke arsitektur Kabary penuh, migrasi DB, pengujian otomatis Vitest, dan rilis ke `kabary.awanbeo.my.id`.
 
