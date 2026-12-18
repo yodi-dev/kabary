@@ -511,7 +511,7 @@ useHead({
         <div class="flex flex-col gap-2.5 sm:flex-row">
           <NuxtLink
             v-if="resultData.docToken || resultData.sklToken"
-            :to="`/skl/${resultData.docToken || resultData.sklToken}${previewToken ? `?preview=${previewToken}` : ''}`"
+            :to="`/doc/${resultData.docToken || resultData.sklToken}${previewToken ? `?preview=${previewToken}` : ''}`"
             target="_blank"
             class="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover transition"
           >

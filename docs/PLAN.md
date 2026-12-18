@@ -90,12 +90,12 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Uji skenario _countdown_ belum/sudah dibuka, input salah, dan kecocokan tiap jenis kunci cek di browser
 - [x] Perbarui test endpoint publik di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
 
-#### Slice 4 — Dokumen Resmi A4 & Verifikasi QR (`/doc/[token]` & `/verify/[token]`)
+#### Slice 4 — Dokumen Resmi A4 & Verifikasi QR (`/doc/[token]` & `/verify/[token]`) `[SELESAI]`
 
-- [ ] Implementasikan rute `/doc/[token]` (dengan alias `/skl/[token]`) dan selaraskan tampilan dokumen resmi A4 + CSS `@media print` agar pas satu lembar dan QR Code tidak terpotong
-- [ ] Terapkan perbedaan footer _Powered by Kabary · Awanbeo_ (Starter) vs badge minimal (Pro) serta format tanggal lokal sesuai timezone event
-- [ ] Selaraskan halaman verifikasi `/verify/[token]` agar terbaca jelas di mobile dan desktop
-- [ ] Uji cetak PDF A4 di browser serta jalankan `npm test` untuk validasi token & QR, lalu _commit_
+- [x] Implementasikan rute `/doc/[token]` (dengan alias `/skl/[token]`) dan selaraskan tampilan dokumen resmi A4 + CSS `@media print` agar pas satu lembar dan QR Code tidak terpotong
+- [x] Terapkan perbedaan footer _Powered by Kabary · Awanbeo_ (Starter) vs badge minimal (Pro) serta format tanggal lokal sesuai timezone event
+- [x] Selaraskan halaman verifikasi `/verify/[token]` agar terbaca jelas di mobile dan desktop
+- [x] Uji cetak PDF A4 di browser serta jalankan `npm test` untuk validasi token & QR, lalu _commit_
 
 #### Slice 5 — Landing Page, Halaman Statis, Kwitansi SPJ BOS & Deploy
 

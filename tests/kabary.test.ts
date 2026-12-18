@@ -31,6 +31,7 @@ import {
   createPasswordResetToken
 } from '../server/utils/passwordReset'
 import { verifyPublicCheck } from '../server/utils/publicCheck'
+import { getPublicDocumentByToken, verifyPublicDocumentToken } from '../server/utils/publicDoc'
 
 describe('Spreadsheet & Date Normalization', () => {
   it('preserves leading zeros on NISN with Excel apostrophe', () => {
@@ -530,5 +531,76 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     const noneRes = await verifyPublicCheck(db, 'portal-none', { primaryKey: '0998877665' })
     expect(noneRes.student.name).toBe('Sari Kelas')
     expect(noneRes.student.className).toBe('VII-A')
+  })
+
+  it('generates Starter and Pro official documents with QR SVG, resolved doc numbers, and verification', async () => {
+    const db = await getDb()
+    const now = new Date().toISOString()
+    const past = new Date(Date.now() - 60_000).toISOString()
+    const future = new Date(Date.now() + 3600_000).toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, plan, created_at)
+         VALUES ('sch_doc_free', 'SD Starter Doc', 'docfree@sd.id', 'hash', 'FREE', ?),
+                ('sch_doc_pro', 'SMA Pro Doc', 'docpro@sma.id', 'hash', 'PRO', ?)`
+      )
+      .bind(now, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, timezone, preview_token, status, plan, doc_template, doc_number_format, created_at)
+         VALUES ('evt_doc_free', 'sch_doc_free', 'doc-free', 'Kelulusan', '2025/2026', ?, 'WITA', 'prev_df', 'PUBLISHED', 'FREE', 'SKL', '421.2/{NO_URUT}/SD/VI/2026', ?),
+                ('evt_doc_pro', 'sch_doc_pro', 'doc-pro', 'SPMB', '2025/2026', ?, 'WIB', 'prev_dp', 'PUBLISHED', 'PRO', 'SPMB', '422/{NO_URUT}/SMA/2026', ?)`
+      )
+      .bind(past, now, future, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO students (id, event_id, nisn, birth_date, name, status, row_order, verify_token)
+         VALUES ('stu_df1', 'evt_doc_free', '0111', '2014-01-01', 'Budi Starter', 'LULUS', 7, 'vtok_df1'),
+                ('stu_df2', 'evt_doc_free', '0222', '2014-01-02', 'Tono Tunda', 'DITUNDA', 8, 'vtok_df2'),
+                ('stu_dp1', 'evt_doc_pro', '0333', '2014-01-03', 'Ani Pro', 'DITERIMA', 1, 'vtok_dp1')`
+      )
+      .run()
+
+    await db
+      .prepare(`UPDATE students SET doc_number = '422/KHUSUS/099' WHERE id = 'stu_dp1'`)
+      .run()
+
+    // Starter positive student gets document + QR SVG + {NO_URUT} resolved
+    const freeDoc = await getPublicDocumentByToken(db, 'vtok_df1', {
+      baseUrl: 'https://kabary.awanbeo.my.id'
+    })
+    expect(freeDoc.isPro).toBe(false)
+    expect(freeDoc.event.docNumber).toBe('421.2/007/SD/VI/2026')
+    expect(freeDoc.qrSvg).toContain('<svg')
+    expect(freeDoc.verifyUrl).toBe('https://kabary.awanbeo.my.id/verify/vtok_df1')
+
+    // Verify endpoint accepts Starter positive student
+    const verifiedFree = await verifyPublicDocumentToken(db, 'vtok_df1')
+    expect(verifiedFree.verified).toBe(true)
+    expect(verifiedFree.document.docNumber).toBe('421.2/007/SD/VI/2026')
+
+    // Non-positive student rejected
+    await expect(
+      getPublicDocumentByToken(db, 'vtok_df2', { baseUrl: 'https://kabary.awanbeo.my.id' })
+    ).rejects.toThrow()
+    await expect(verifyPublicDocumentToken(db, 'vtok_df2')).rejects.toThrow()
+
+    // Future Pro event blocked without preview, allowed with preview + Excel doc_number override
+    await expect(
+      getPublicDocumentByToken(db, 'vtok_dp1', { baseUrl: 'https://kabary.awanbeo.my.id' })
+    ).rejects.toThrow()
+
+    const proDoc = await getPublicDocumentByToken(db, 'vtok_dp1', {
+      preview: 'prev_dp',
+      baseUrl: 'https://kabary.awanbeo.my.id'
+    })
+    expect(proDoc.isPro).toBe(true)
+    expect(proDoc.event.docHeading).toBe('BUKTI DITERIMA SELEKSI SPMB / PPDB')
+    expect(proDoc.event.docNumber).toBe('422/KHUSUS/099')
   })
 })

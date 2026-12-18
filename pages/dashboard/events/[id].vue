@@ -921,7 +921,7 @@ const firstDocStudent = computed(() =>
                   </td>
                   <td class="py-3 text-right space-x-2 whitespace-nowrap">
                     <NuxtLink
-                      :to="`/skl/${stu.verify_token}?preview=${evt.preview_token}`"
+                      :to="`/doc/${stu.verify_token}?preview=${evt.preview_token}`"
                       target="_blank"
                       class="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 font-semibold text-ink hover:bg-canvas"
                     >
@@ -1183,7 +1183,7 @@ const firstDocStudent = computed(() =>
             <h2 class="text-lg font-bold text-ink">Kop Surat &amp; Format Dokumen Resmi</h2>
             <NuxtLink
               v-if="firstDocStudent"
-              :to="`/skl/${firstDocStudent.verify_token}?preview=${evt.preview_token}`"
+              :to="`/doc/${firstDocStudent.verify_token}?preview=${evt.preview_token}`"
               target="_blank"
               class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-status-positive px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
             >
