@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Eye, EyeOff, ArrowLeft } from 'lucide-vue-next'
 
+useSeoMeta({
+  title: 'Masuk Operator Sekolah | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)

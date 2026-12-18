@@ -1,8 +1,24 @@
 <script setup lang="ts">
 import { ArrowLeft, FileText } from 'lucide-vue-next'
 
+const config = useRuntimeConfig()
+const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
+
+useSeoMeta({
+  title: 'Syarat & Ketentuan Layanan | Kabary by Awanbeo',
+  description:
+    'Syarat dan ketentuan penggunaan platform portal pengumuman resmi dan dokumen digital Kabary by Awanbeo.',
+  robots: 'index, follow',
+  ogTitle: 'Syarat & Ketentuan Layanan | Kabary by Awanbeo',
+  ogDescription:
+    'Ketentuan penggunaan paket Starter gratis dan lisensi permanen Pro Sekolah Kabary by Awanbeo.',
+  ogType: 'website',
+  ogUrl: `${appUrl}/terms`,
+  ogImage: `${appUrl}/images/og-kabary.png`
+})
+
 useHead({
-  title: 'Syarat & Ketentuan Layanan | Kabary by Awanbeo'
+  link: [{ rel: 'canonical', href: `${appUrl}/terms` }]
 })
 </script>
 

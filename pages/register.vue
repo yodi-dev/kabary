@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-vue-next'
 
+useSeoMeta({
+  title: 'Daftar Akun Sekolah Gratis | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const schoolName = ref('')
 const orgType = ref('SEKOLAH')
 const jenjang = ref('SD')

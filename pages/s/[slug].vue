@@ -13,8 +13,11 @@ import { getPortalTheme } from '~/utils/themes'
 import { formatIndonesianAnnouncementTime, formatIndonesianBirthDate, type IndonesiaTimezone } from '~/utils/timezone'
 
 const route = useRoute()
+const config = useRuntimeConfig()
 const slug = computed(() => String(route.params.slug || ''))
 const previewToken = computed(() => (typeof route.query.preview === 'string' ? route.query.preview : ''))
+const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
+const ogImageUrl = `${appUrl}/images/og-kabary.png`
 
 const { data: portal, error: fetchError, refresh } = await useFetch(
   () => `/api/public/events/${slug.value}`,
@@ -168,10 +171,26 @@ async function handleCheck() {
   }
 }
 
+useSeoMeta({
+  title: () =>
+    portal.value ? `${portal.value.event.title} | ${portal.value.school.name}` : 'Portal Pengumuman Resmi | Kabary',
+  description: () =>
+    portal.value
+      ? `Portal pengumuman resmi ${portal.value.event.title} — ${portal.value.school.name} Tahun Ajaran ${portal.value.event.academicYear}.`
+      : 'Portal pengumuman resmi sekolah ber-QR Code oleh Kabary by Awanbeo.',
+  ogTitle: () =>
+    portal.value ? `${portal.value.event.title} — ${portal.value.school.name}` : 'Portal Pengumuman Resmi',
+  ogDescription: () =>
+    portal.value?.event?.welcomeNote ||
+    'Masukkan data peserta untuk melihat pengumuman resmi dan mengunduh dokumen ber-QR Code.',
+  ogType: 'website',
+  ogUrl: () => `${appUrl}/s/${slug.value}`,
+  ogImage: ogImageUrl,
+  twitterCard: 'summary_large_image'
+})
+
 useHead({
-  title: computed(() =>
-    portal.value ? `${portal.value.event.title} | ${portal.value.school.name}` : 'Portal Pengumuman Resmi'
-  )
+  link: [{ rel: 'canonical', href: computed(() => `${appUrl}/s/${slug.value}`) }]
 })
 </script>
 
@@ -203,7 +222,7 @@ useHead({
     </div>
 
     <!-- Main Portal -->
-    <main v-else-if="portal" class="my-auto w-full max-w-lg">
+    <main v-else-if="portal" class="my-auto w-full max-w-lg kb-enter">
       <!-- School Header -->
       <div class="text-center">
         <img
@@ -236,7 +255,14 @@ useHead({
         <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <Clock class="h-6 w-6" />
         </div>
-        <h3 class="mt-4 text-lg font-bold text-ink">Pengumuman Belum Dibuka</h3>
+        <div class="mt-3 inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-status-pending-bg px-3 py-1 text-[11px] font-semibold text-status-pending">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+          </span>
+          <span>Terkunci Jam Server ({{ portal.event.timezone }})</span>
+        </div>
+        <h3 class="mt-3 text-lg font-bold text-ink">Pengumuman Belum Dibuka</h3>
         <p class="mt-1.5 text-sm text-ink-muted">
           Portal akan terbuka otomatis sesuai jadwal resmi sekolah:
         </p>
@@ -367,7 +393,7 @@ useHead({
             type="submit"
             :disabled="checking"
             :class="theme.primaryBtn"
-            class="mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:opacity-60 transition"
+            class="kb-btn mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:opacity-60"
           >
             <Search class="h-4 w-4" />
             <span>{{ checking ? 'Memeriksa Data...' : 'Buka Amplop Kabar' }}</span>

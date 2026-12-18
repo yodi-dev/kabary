@@ -13,6 +13,7 @@
   --color-border: #E2DDD4;
   --color-ink: #0F252B;
   --color-muted: #4A6168;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -35,6 +36,10 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 
+dialog[open] {
+  animation: kb-dialog-in 220ms var(--ease-out-quint) both;
+}
+
 dialog::backdrop {
   background-color: rgba(15, 37, 43, 0.55);
   backdrop-filter: blur(3px);
@@ -42,9 +47,124 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+dialog[open]::backdrop {
+  animation: kb-fade-in 180ms ease both;
+}
+
+/* Kabary Motion & Editorial Paper Ornaments */
+.kb-paper-grid {
+  background-image: radial-gradient(rgba(15, 76, 92, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.kb-enter {
+  animation: kb-fade-up 420ms var(--ease-out-quint) both;
+}
+
+.kb-enter-delay-1 {
+  animation: kb-fade-up 460ms var(--ease-out-quint) 90ms both;
+}
+
+.kb-enter-delay-2 {
+  animation: kb-fade-up 460ms var(--ease-out-quint) 180ms both;
+}
+
+.kb-card-hover {
+  transition: transform 180ms var(--ease-out-quint), box-shadow 180ms var(--ease-out-quint), border-color 180ms ease;
+}
+
+.kb-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -12px rgba(15, 37, 43, 0.12);
+}
+
+.kb-btn {
+  transition: transform 140ms var(--ease-out-quint), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+
+.kb-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.kb-toast-enter-active {
+  transition: transform 220ms var(--ease-out-quint), opacity 200ms ease;
+}
+
+.kb-toast-leave-active {
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.kb-toast-enter-from,
+.kb-toast-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes kb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kb-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .kb-enter,
+  .kb-enter-delay-1,
+  .kb-enter-delay-2,
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none !important;
+  }
+
+  .kb-card-hover,
+  .kb-btn,
+  .kb-toast-enter-active,
+  .kb-toast-leave-active {
+    transition: none !important;
+  }
+
+  .kb-card-hover:hover,
+  .kb-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
+  }
+
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 
   body {

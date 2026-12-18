@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Mail, MessageCircle } from 'lucide-vue-next'
 
+useSeoMeta({
+  title: 'Reset Kata Sandi Operator | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const route = useRoute()
 const config = useRuntimeConfig()
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token.trim() : ''))

@@ -6,8 +6,9 @@ const token = computed(() => String(route.params.token || ''))
 
 const { data, error } = await useFetch(() => `/api/public/verify/${token.value}`)
 
-useHead({
-  title: 'Verifikasi Keaslian Dokumen | Kabary by Awanbeo'
+useSeoMeta({
+  title: 'Verifikasi Keaslian Dokumen | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
 })
 </script>
 

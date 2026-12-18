@@ -55,7 +55,10 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'Platform self-service pengumuman kelulusan, PPDB/SPMB, pembagian kelas, dan cetak SKL digital ber-QR Code untuk sekolah SD, SMP, SMA/SMK di Indonesia.'
         },
-        { name: 'theme-color', content: '#0F4C5C' }
+        { name: 'theme-color', content: '#0F4C5C' },
+        { property: 'og:site_name', content: 'Kabary by Awanbeo' },
+        { property: 'og:locale', content: 'id_ID' },
+        { name: 'twitter:card', content: 'summary_large_image' }
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/images/tut-wuri.png' },

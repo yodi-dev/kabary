@@ -1,8 +1,24 @@
 <script setup lang="ts">
 import { ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 
+const config = useRuntimeConfig()
+const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
+
+useSeoMeta({
+  title: 'Kebijakan Privasi & Perlindungan Data (UU PDP) | Kabary by Awanbeo',
+  description:
+    'Komitmen Kabary by Awanbeo dalam melindungi data peserta didik dan kepatuhan terhadap Undang-Undang Pelindungan Data Pribadi (UU PDP).',
+  robots: 'index, follow',
+  ogTitle: 'Kebijakan Privasi & Perlindungan Data | Kabary by Awanbeo',
+  ogDescription:
+    'Komitmen Kabary by Awanbeo terhadap keamanan data siswa, minimalisasi data, dan kepatuhan UU PDP.',
+  ogType: 'website',
+  ogUrl: `${appUrl}/privacy`,
+  ogImage: `${appUrl}/images/og-kabary.png`
+})
+
 useHead({
-  title: 'Kebijakan Privasi & Perlindungan Data (UU PDP) | Kabary by Awanbeo'
+  link: [{ rel: 'canonical', href: `${appUrl}/privacy` }]
 })
 </script>
 

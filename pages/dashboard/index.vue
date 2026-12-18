@@ -14,6 +14,11 @@ import {
 } from 'lucide-vue-next'
 import { formatIndonesianAnnouncementTime, type IndonesiaTimezone } from '~/utils/timezone'
 
+useSeoMeta({
+  title: 'Dashboard Operator Sekolah | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const { data: meData, refresh: refreshMe } = await useFetch('/api/auth/me')
 if (!meData.value?.school) {
   await navigateTo('/login')

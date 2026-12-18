@@ -14,12 +14,12 @@ function triggerPrint() {
   window.print()
 }
 
-useHead({
-  title: computed(() =>
+useSeoMeta({
+  title: () =>
     doc.value
       ? `${doc.value.event.docHeading} - ${doc.value.student.name} | ${doc.value.school.name}`
-      : 'Dokumen Resmi | Kabary by Awanbeo'
-  )
+      : 'Dokumen Resmi | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
 })
 </script>
 

@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { KeyRound, Copy, Check, RefreshCw, ShieldCheck, Link2 } from 'lucide-vue-next'
 
+useSeoMeta({
+  title: 'Admin Lisensi & Pemulihan | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const adminSecret = ref('')
 const authenticated = ref(false)
 const loading = ref(false)

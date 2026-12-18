@@ -16,6 +16,11 @@ const eventId = computed(() => String(route.params.id || ''))
 const config = useRuntimeConfig()
 const freeLimit = Number(config.public.freeStudentLimit || 50)
 
+useSeoMeta({
+  title: 'Kelola Portal Pengumuman | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
+})
+
 const { data, error: loadError, refresh } = await useFetch(() => `/api/dashboard/events/${eventId.value}`)
 if (loadError.value?.statusCode === 401) {
   await navigateTo('/login')
@@ -208,20 +213,22 @@ watch(
     </header>
 
     <!-- Toast -->
-    <div v-if="toastMsg" class="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
-      <div
-        role="status"
-        aria-live="polite"
-        :class="
-          toastType === 'error'
-            ? 'border-status-negative-border bg-status-negative-bg text-status-negative'
-            : 'border-status-positive-border bg-status-positive-bg text-status-positive'
-        "
-        class="rounded-xl border px-4 py-3 text-sm font-medium"
-      >
-        {{ toastMsg }}
+    <Transition name="kb-toast">
+      <div v-if="toastMsg" class="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
+        <div
+          role="status"
+          aria-live="polite"
+          :class="
+            toastType === 'error'
+              ? 'border-status-negative-border bg-status-negative-bg text-status-negative'
+              : 'border-status-positive-border bg-status-positive-bg text-status-positive'
+          "
+          class="rounded-xl border px-4 py-3 text-sm font-medium"
+        >
+          {{ toastMsg }}
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <main v-if="evt" class="mx-auto max-w-6xl px-4 py-7 sm:px-6">
       <DashboardEventStudentsTab

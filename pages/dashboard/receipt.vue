@@ -10,12 +10,12 @@ function triggerPrint() {
   window.print()
 }
 
-useHead({
-  title: computed(() =>
+useSeoMeta({
+  title: () =>
     receipt.value
       ? `Kwitansi SPJ BOS ${receipt.value.receiptNumber} | Kabary by Awanbeo`
-      : 'Kwitansi SPJ BOS | Kabary by Awanbeo'
-  )
+      : 'Kwitansi SPJ BOS | Kabary by Awanbeo',
+  robots: 'noindex, nofollow'
 })
 </script>
 

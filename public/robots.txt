@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /api/
+Disallow: /doc/
+Disallow: /skl/
+Disallow: /verify/
+
+Sitemap: https://kabary.awanbeo.my.id/sitemap.xml
