@@ -1,27 +1,56 @@
+import type { SecondaryKeyMode } from './eventPresets'
+
 export interface StudentGradeItem {
   subject: string
   score: number | string
 }
 
-export type GraduationStatus = 'LULUS' | 'TIDAK LULUS' | 'DITUNDA'
+export type GraduationStatus =
+  | 'LULUS'
+  | 'DITERIMA'
+  | 'LOLOS'
+  | 'TERDAFTAR'
+  | 'TIDAK LULUS'
+  | 'BELUM DITERIMA'
+  | 'DITUNDA'
+  | 'CADANGAN'
+  | 'VERIFIKASI'
 
 export interface NormalizedStudentRow {
   nisn: string
   name: string
   birthDate: string
   birthPlace: string | null
+  accessCode: string | null
   className: string | null
   examNumber: string | null
   status: GraduationStatus
   averageScore: number | null
   grades: StudentGradeItem[] | null
   customNote: string | null
+  docNumber: string | null
+  rowOrder: number
+  extraFields: Record<string, string> | null
 }
 
 export interface SpreadsheetParseResult {
   validStudents: NormalizedStudentRow[]
   errors: { row: number; message: string }[]
   detectedSubjects: string[]
+}
+
+export interface SpreadsheetParseOptions {
+  secondaryKeyMode?: SecondaryKeyMode
+}
+
+export function sanitizeExcelCell(val: unknown): string | number {
+  if (val === null || val === undefined) return ''
+  if (typeof val === 'number') return Number.isFinite(val) ? val : ''
+  const str = String(val)
+  if (/^[\s]*[=+\-@\t\r]/.test(str)) {
+    return `'${str}`
+  }
+  return str
 }
 
 export function normalizeNisn(raw: unknown): string {
@@ -32,8 +61,8 @@ export function normalizeNisn(raw: unknown): string {
   }
   str = str.replace(/\s+/g, '')
   if (!str) return ''
-  // Keep digits/alphanumeric only, max 20 chars, preserve leading zeros
-  return str.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 20)
+  // Keep digits/alphanumeric/dash/dot, max 32 chars, preserve leading zeros
+  return str.replace(/[^a-zA-Z0-9.-]/g, '').slice(0, 32)
 }
 
 function isValidYmd(year: number, month: number, day: number): boolean {
@@ -114,11 +143,15 @@ export function normalizeGraduationStatus(raw: unknown): GraduationStatus | null
     return 'LULUS'
   }
   const upper = String(raw).trim().toUpperCase().replace(/\s+/g, ' ')
-  if (upper === 'LULUS' || upper === 'DITERIMA') return 'LULUS'
-  if (upper === 'TIDAK LULUS' || upper === 'BELUM LULUS' || upper === 'TIDAK DITERIMA') {
-    return 'TIDAK LULUS'
-  }
+  if (upper === 'LULUS') return 'LULUS'
+  if (upper === 'DITERIMA') return 'DITERIMA'
+  if (upper === 'LOLOS') return 'LOLOS'
+  if (upper === 'TERDAFTAR') return 'TERDAFTAR'
+  if (upper === 'TIDAK LULUS' || upper === 'BELUM LULUS') return 'TIDAK LULUS'
+  if (upper === 'BELUM DITERIMA' || upper === 'TIDAK DITERIMA') return 'BELUM DITERIMA'
   if (upper === 'DITUNDA' || upper === 'TUNDA' || upper === 'PENDING') return 'DITUNDA'
+  if (upper === 'CADANGAN') return 'CADANGAN'
+  if (upper === 'VERIFIKASI') return 'VERIFIKASI'
   return null
 }
 
@@ -133,16 +166,30 @@ function getHeaderValue(row: Record<string, unknown>, aliases: string[]): unknow
   return undefined
 }
 
-export function parseSpreadsheetRows(rows: Record<string, unknown>[]): SpreadsheetParseResult {
+export function parseSpreadsheetRows(
+  rows: Record<string, unknown>[],
+  options: SpreadsheetParseOptions = {}
+): SpreadsheetParseResult {
+  const secondaryKeyMode: SecondaryKeyMode = options.secondaryKeyMode || 'BIRTH_DATE'
   const validStudents: NormalizedStudentRow[] = []
   const errors: { row: number; message: string }[] = []
   const subjectSet = new Set<string>()
-  const seenNisn = new Set<string>()
+  const seenPrimaryKey = new Set<string>()
 
   rows.forEach((row, index) => {
-    const rowNumber = index + 2 // Excel row index (1-based header + 1)
+    const rowNumber = index + 2
 
-    const rawNisn = getHeaderValue(row, ['nisn', 'nomor nisn', 'id siswa', 'no peserta / nisn'])
+    const rawNisn = getHeaderValue(row, [
+      'nisn',
+      'nomor nisn',
+      'id siswa',
+      'no peserta / nisn',
+      'nomor pendaftaran',
+      'no pendaftaran',
+      'id peserta',
+      'kode peserta',
+      'nomor peserta'
+    ])
     const rawName = getHeaderValue(row, ['nama', 'nama lengkap', 'nama siswa', 'nama peserta'])
     const rawBirthDate = getHeaderValue(row, [
       'tanggal lahir',
@@ -151,34 +198,51 @@ export function parseSpreadsheetRows(rows: Record<string, unknown>[]): Spreadshe
       'birth_date',
       'ttl'
     ])
+    const rawAccessCode = getHeaderValue(row, [
+      'pin',
+      'kode akses',
+      'access_code',
+      'pin ujian',
+      'token'
+    ])
 
     // Skip completely empty trailing rows
-    if (!rawNisn && !rawName && !rawBirthDate) {
+    if (!rawNisn && !rawName && !rawBirthDate && !rawAccessCode) {
       return
     }
 
     const nisn = normalizeNisn(rawNisn)
-    if (!nisn || nisn.length < 4) {
-      errors.push({ row: rowNumber, message: 'NISN wajib diisi (minimal 4 karakter).' })
+    if (!nisn || nisn.length < 3) {
+      errors.push({ row: rowNumber, message: 'Kunci primer (NISN / ID Peserta) wajib diisi minimal 3 karakter.' })
       return
     }
 
-    if (seenNisn.has(nisn)) {
-      errors.push({ row: rowNumber, message: `NISN duplikat di file: ${nisn}.` })
+    if (seenPrimaryKey.has(nisn)) {
+      errors.push({ row: rowNumber, message: `Kunci primer duplikat di file: ${nisn}.` })
       return
     }
 
     const name = rawName ? String(rawName).trim() : ''
     if (!name) {
-      errors.push({ row: rowNumber, message: `Nama siswa untuk NISN ${nisn} kosong.` })
+      errors.push({ row: rowNumber, message: `Nama peserta untuk ${nisn} kosong.` })
       return
     }
 
-    const birthDate = normalizeBirthDate(rawBirthDate)
-    if (!birthDate) {
+    const parsedBirthDate = normalizeBirthDate(rawBirthDate)
+    if (secondaryKeyMode === 'BIRTH_DATE' && !parsedBirthDate) {
       errors.push({
         row: rowNumber,
         message: `Format Tanggal Lahir tidak valid untuk ${name} (gunakan YYYY-MM-DD atau DD/MM/YYYY).`
+      })
+      return
+    }
+    const birthDate = parsedBirthDate || ''
+
+    const accessCode = rawAccessCode ? String(rawAccessCode).trim().replace(/^'/, '') : null
+    if (secondaryKeyMode === 'ACCESS_CODE' && !accessCode) {
+      errors.push({
+        row: rowNumber,
+        message: `PIN / Kode Akses wajib diisi untuk ${name}.`
       })
       return
     }
@@ -187,7 +251,7 @@ export function parseSpreadsheetRows(rows: Record<string, unknown>[]): Spreadshe
     if (!status) {
       errors.push({
         row: rowNumber,
-        message: `Status tidak dikenali untuk ${name} (gunakan LULUS, TIDAK LULUS, atau DITUNDA).`
+        message: `Status tidak dikenali untuk ${name} (gunakan LULUS, DITERIMA, LOLOS, TERDAFTAR, TIDAK LULUS, atau DITUNDA).`
       })
       return
     }
@@ -196,17 +260,19 @@ export function parseSpreadsheetRows(rows: Record<string, unknown>[]): Spreadshe
     const classVal = getHeaderValue(row, ['kelas', 'rombel', 'class_name'])
     const examVal = getHeaderValue(row, ['no peserta', 'nomor ujian', 'no ujian', 'exam_number'])
     const noteVal = getHeaderValue(row, ['catatan', 'catatan khusus', 'custom_note'])
+    const docNumberVal = getHeaderValue(row, ['nomor surat', 'no surat', 'doc_number'])
     const avgVal = getHeaderValue(row, ['rata-rata', 'rata rata', 'rata_rata_nilai', 'average'])
 
-    // Extract dynamic grade columns: "Nilai: Matematika" or "Mapel: Bahasa Indonesia"
     const grades: StudentGradeItem[] = []
+    const extraFields: Record<string, string> = {}
     let numericSum = 0
     let numericCount = 0
 
     for (const [key, val] of Object.entries(row)) {
-      const match = /^(?:nilai|mapel)\s*[:\-]\s*(.+)$/i.exec(key.trim())
-      if (match && val !== undefined && val !== null && String(val).trim() !== '') {
-        const subject = match[1].trim()
+      const trimmedKey = key.trim()
+      const gradeMatch = /^(?:nilai|mapel)\s*[:\-]\s*(.+)$/i.exec(trimmedKey)
+      if (gradeMatch && val !== undefined && val !== null && String(val).trim() !== '') {
+        const subject = gradeMatch[1].trim()
         subjectSet.add(subject)
         const num = Number(String(val).replace(',', '.'))
         if (Number.isFinite(num)) {
@@ -217,6 +283,12 @@ export function parseSpreadsheetRows(rows: Record<string, unknown>[]): Spreadshe
         } else {
           grades.push({ subject, score: String(val).trim() })
         }
+        continue
+      }
+
+      const infoMatch = /^(?:info|atribut)\s*[:\-]\s*(.+)$/i.exec(trimmedKey)
+      if (infoMatch && val !== undefined && val !== null && String(val).trim() !== '') {
+        extraFields[infoMatch[1].trim()] = String(val).trim()
       }
     }
 
@@ -230,18 +302,22 @@ export function parseSpreadsheetRows(rows: Record<string, unknown>[]): Spreadshe
       averageScore = Math.round((numericSum / numericCount) * 100) / 100
     }
 
-    seenNisn.add(nisn)
+    seenPrimaryKey.add(nisn)
     validStudents.push({
       nisn,
       name,
       birthDate,
       birthPlace: birthPlaceVal ? String(birthPlaceVal).trim() : null,
+      accessCode,
       className: classVal ? String(classVal).trim() : null,
       examNumber: examVal ? String(examVal).trim() : null,
       status,
       averageScore,
       grades: grades.length > 0 ? grades : null,
-      customNote: noteVal ? String(noteVal).trim() : null
+      customNote: noteVal ? String(noteVal).trim() : null,
+      docNumber: docNumberVal ? String(docNumberVal).trim() : null,
+      rowOrder: validStudents.length + 1,
+      extraFields: Object.keys(extraFields).length > 0 ? extraFields : null
     })
   })
 

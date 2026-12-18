@@ -74,14 +74,14 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Implementasikan halaman `/forgot-password` serta sesuaikan tampilan `/login`, `/register`, dan `/admin` dengan desain sistem baru
 - [x] Tambah/perbarui test lisensi & reset sandi di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
 
-#### Slice 2 — Manajemen Multi-Event & Kunci Cek Fleksibel (`/dashboard`)
+#### Slice 2 — Manajemen Multi-Event & Kunci Cek Fleksibel (`/dashboard`) `[SELESAI]`
 
-- [ ] Sambungkan preset multi-event (`KELULUSAN`, `PPDB`, `PEMBAGIAN_KELAS`, `SELEKSI_UMUM`) serta 5 preset tema portal instansi
-- [ ] Implementasikan konfigurasi kunci primer fleksibel + kunci sekunder (`BIRTH_DATE`, `ACCESS_CODE` PIN, atau `NONE`)
-- [ ] Tambahkan logika penomoran surat (kolektif event, pola `{NO_URUT}`, dan override kolom `Nomor Surat` dari Excel)
-- [ ] Tambahkan fitur & tombol _purge_ data peserta beserta validasi isolasi akses (anti-IDOR) di `/api/dashboard/**`
-- [ ] Selaraskan tampilan `/dashboard` & `/dashboard/events/[id]` (4-tab) sesuai prototipe Figcraft
-- [ ] Uji alur CRUD event & import/ekspor `xlsx` (termasuk sanitasi formula injection), jalankan `npm test`, lalu _commit_
+- [x] Sambungkan preset multi-event (`KELULUSAN`, `PPDB`, `PEMBAGIAN_KELAS`, `SELEKSI_UMUM`) serta 5 preset tema portal instansi
+- [x] Implementasikan konfigurasi kunci primer fleksibel + kunci sekunder (`BIRTH_DATE`, `ACCESS_CODE` PIN, atau `NONE`)
+- [x] Tambahkan logika penomoran surat (kolektif event, pola `{NO_URUT}`, dan override kolom `Nomor Surat` dari Excel)
+- [x] Tambahkan fitur & tombol _purge_ data peserta beserta validasi isolasi akses (anti-IDOR) di `/api/dashboard/**`
+- [x] Selaraskan tampilan `/dashboard` & `/dashboard/events/[id]` (4-tab) sesuai prototipe Figcraft
+- [x] Uji alur CRUD event & import/ekspor `xlsx` (termasuk sanitasi formula injection), jalankan `npm test`, lalu _commit_
 
 #### Slice 3 — Portal Peserta & Modal "Amplop Kabar" (`/s/[slug]`)
 

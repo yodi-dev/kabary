@@ -1,4 +1,4 @@
-export type PortalThemeKey = 'navy' | 'emerald' | 'maroon' | 'royal'
+export type PortalThemeKey = 'teal' | 'navy' | 'madrasah' | 'maroon' | 'royal'
 
 export interface PortalTheme {
   key: PortalThemeKey
@@ -14,59 +14,76 @@ export interface PortalTheme {
 }
 
 export const PORTAL_THEMES: Record<PortalThemeKey, PortalTheme> = {
+  teal: {
+    key: 'teal',
+    label: 'Teal Kabary (Default)',
+    bgPage: 'from-[#F7F5F0] via-white to-[#EDF5F6]',
+    badgeBg: 'bg-[#EDF5F6]',
+    badgeText: 'text-[#0F4C5C]',
+    primaryBtn: 'bg-[#0F4C5C] hover:bg-[#0B3A47] text-white',
+    primaryText: 'text-[#0F4C5C]',
+    accentBorder: 'border-[#0F4C5C]/25',
+    ringFocus: 'focus:ring-[#0F4C5C]',
+    swatch: '#0F4C5C'
+  },
   navy: {
     key: 'navy',
-    label: 'Navy Awanbeo (Formal)',
+    label: 'Navy Kedinasan',
     bgPage: 'from-[#F8F4F3] via-white to-[#F0F4F9]',
     badgeBg: 'bg-navy-50',
-    badgeText: 'text-navy-700',
-    primaryBtn: 'bg-navy-900 hover:bg-navy-800 text-white',
-    primaryText: 'text-navy-900',
+    badgeText: 'text-navy-800',
+    primaryBtn: 'bg-[#1B2C45] hover:bg-[#132033] text-white',
+    primaryText: 'text-[#1B2C45]',
     accentBorder: 'border-navy-200',
-    ringFocus: 'focus:ring-navy-500',
+    ringFocus: 'focus:ring-[#1B2C45]',
     swatch: '#1B2C45'
   },
-  emerald: {
-    key: 'emerald',
-    label: 'Hijau Madrasah / SD',
-    bgPage: 'from-emerald-50/70 via-white to-teal-50/50',
+  madrasah: {
+    key: 'madrasah',
+    label: 'Hijau Madrasah',
+    bgPage: 'from-[#FAF8F4] via-white to-[#ECFDF5]',
     badgeBg: 'bg-emerald-50',
-    badgeText: 'text-emerald-800',
-    primaryBtn: 'bg-emerald-700 hover:bg-emerald-800 text-white',
-    primaryText: 'text-emerald-800',
+    badgeText: 'text-[#143D30]',
+    primaryBtn: 'bg-[#143D30] hover:bg-[#0E2B22] text-white',
+    primaryText: 'text-[#143D30]',
     accentBorder: 'border-emerald-200',
-    ringFocus: 'focus:ring-emerald-600',
-    swatch: '#047857'
+    ringFocus: 'focus:ring-[#143D30]',
+    swatch: '#143D30'
   },
   maroon: {
     key: 'maroon',
-    label: 'Merah Marun (SD / Umum)',
-    bgPage: 'from-rose-50/60 via-white to-stone-50',
+    label: 'Marun Tut Wuri',
+    bgPage: 'from-[#FAF8F6] via-white to-[#FFF1F2]',
     badgeBg: 'bg-rose-50',
-    badgeText: 'text-rose-900',
-    primaryBtn: 'bg-[#6B1D2F] hover:bg-[#521423] text-white',
-    primaryText: 'text-[#6B1D2F]',
+    badgeText: 'text-[#7F1D1D]',
+    primaryBtn: 'bg-[#7F1D1D] hover:bg-[#641616] text-white',
+    primaryText: 'text-[#7F1D1D]',
     accentBorder: 'border-rose-200',
-    ringFocus: 'focus:ring-rose-700',
-    swatch: '#6B1D2F'
+    ringFocus: 'focus:ring-[#7F1D1D]',
+    swatch: '#7F1D1D'
   },
   royal: {
     key: 'royal',
-    label: 'Biru SMA / SMK',
-    bgPage: 'from-sky-50/70 via-white to-indigo-50/50',
-    badgeBg: 'bg-sky-50',
-    badgeText: 'text-sky-900',
-    primaryBtn: 'bg-sky-700 hover:bg-sky-800 text-white',
-    primaryText: 'text-sky-900',
-    accentBorder: 'border-sky-200',
-    ringFocus: 'focus:ring-sky-600',
-    swatch: '#0369A1'
+    label: 'Biru Akademik',
+    bgPage: 'from-[#F8FAFC] via-white to-[#EFF6FF]',
+    badgeBg: 'bg-blue-50',
+    badgeText: 'text-[#1E40AF]',
+    primaryBtn: 'bg-[#1E40AF] hover:bg-[#17328A] text-white',
+    primaryText: 'text-[#1E40AF]',
+    accentBorder: 'border-blue-200',
+    ringFocus: 'focus:ring-[#1E40AF]',
+    swatch: '#1E40AF'
   }
 }
 
-export function getPortalTheme(key?: string | null): PortalTheme {
+export function normalizeThemeKey(key?: string | null): PortalThemeKey {
+  if (key === 'emerald') return 'madrasah'
   if (key && key in PORTAL_THEMES) {
-    return PORTAL_THEMES[key as PortalThemeKey]
+    return key as PortalThemeKey
   }
-  return PORTAL_THEMES.navy
+  return 'teal'
+}
+
+export function getPortalTheme(key?: string | null): PortalTheme {
+  return PORTAL_THEMES[normalizeThemeKey(key)]
 }

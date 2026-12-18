@@ -6,20 +6,25 @@ import {
   normalizeBirthDate,
   normalizeGraduationStatus,
   normalizeNisn,
+  type GraduationStatus,
   type StudentGradeItem
 } from '~/utils/studentImport'
 
 interface IncomingStudent {
   nisn: string
   name: string
-  birthDate: string
+  birthDate?: string
   birthPlace?: string | null
+  accessCode?: string | null
   className?: string | null
   examNumber?: string | null
   status?: string
   averageScore?: number | null
   grades?: StudentGradeItem[] | null
   customNote?: string | null
+  docNumber?: string | null
+  rowOrder?: number
+  extraFields?: Record<string, string> | null
 }
 
 export default defineEventHandler(async (event) => {
@@ -30,9 +35,9 @@ export default defineEventHandler(async (event) => {
 
   const db = await getDb(event)
   const evt = await db
-    .prepare('SELECT id, plan, is_demo FROM events WHERE id = ? AND school_id = ?')
+    .prepare('SELECT id, plan, is_demo, secondary_key_mode FROM events WHERE id = ? AND school_id = ?')
     .bind(eventId, school.id)
-    .first<{ id: string; plan: string; is_demo: number }>()
+    .first<{ id: string; plan: string; is_demo: number; secondary_key_mode: string | null }>()
 
   if (!evt) {
     throw createError({ statusCode: 404, statusMessage: 'Event tidak ditemukan.' })
@@ -40,6 +45,8 @@ export default defineEventHandler(async (event) => {
   if (evt.is_demo === 1) {
     throw createError({ statusCode: 403, statusMessage: 'Data demo tidak dapat diubah.' })
   }
+
+  const secMode = (evt.secondary_key_mode || 'BIRTH_DATE').toUpperCase()
 
   const body = await readBody<{
     mode?: 'replace' | 'upsert'
@@ -50,22 +57,36 @@ export default defineEventHandler(async (event) => {
   const rawList = Array.isArray(body?.students) ? body.students : []
 
   if (rawList.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'Tidak ada data siswa yang dikirim.' })
+    throw createError({ statusCode: 400, statusMessage: 'Tidak ada data peserta yang dikirim.' })
   }
 
   // Server-side validation & deduplication
-  const cleanMap = new Map<string, IncomingStudent & { status: 'LULUS' | 'TIDAK LULUS' | 'DITUNDA' }>()
+  const cleanMap = new Map<string, IncomingStudent & { birthDate: string; status: GraduationStatus; rowOrder: number }>()
   for (let i = 0; i < rawList.length; i++) {
     const item = rawList[i]
     const nisn = normalizeNisn(item?.nisn)
-    const birthDate = normalizeBirthDate(item?.birthDate)
+    const parsedBirthDate = normalizeBirthDate(item?.birthDate)
+    const birthDate = parsedBirthDate || ''
+    const accessCode = item?.accessCode?.trim() || null
     const name = item?.name?.trim() || ''
     const status = normalizeGraduationStatus(item?.status)
 
-    if (!nisn || !birthDate || !name || !status) {
+    if (!nisn || !name || !status) {
       throw createError({
         statusCode: 400,
-        statusMessage: `Baris ke-${i + 1} tidak valid (pastikan NISN, Nama, Tanggal Lahir, dan Status benar).`
+        statusMessage: `Baris ke-${i + 1} tidak valid (pastikan Kunci Primer, Nama, dan Status benar).`
+      })
+    }
+    if (secMode === 'BIRTH_DATE' && !parsedBirthDate) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: `Baris ke-${i + 1} (${name}) wajib memiliki Tanggal Lahir yang valid.`
+      })
+    }
+    if (secMode === 'ACCESS_CODE' && !accessCode) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: `Baris ke-${i + 1} (${name}) wajib memiliki PIN / Kode Akses.`
       })
     }
 
@@ -74,7 +95,9 @@ export default defineEventHandler(async (event) => {
       nisn,
       name,
       birthDate,
-      status
+      accessCode,
+      status,
+      rowOrder: Number.isFinite(Number(item?.rowOrder)) && Number(item?.rowOrder) > 0 ? Number(item.rowOrder) : i + 1
     })
   }
 
@@ -86,7 +109,7 @@ export default defineEventHandler(async (event) => {
       if (cleanList.length > freeLimit) {
         throw createError({
           statusCode: 402,
-          statusMessage: `Paket Starter (Gratis) dibatasi maksimal ${freeLimit} siswa per pengumuman. Anda mencoba mengimpor ${cleanList.length} siswa. Aktifkan Paket Pro di tab Paket & Aktivasi.`
+          statusMessage: `Paket Starter (Gratis) dibatasi maksimal ${freeLimit} peserta per pengumuman. Anda mencoba mengimpor ${cleanList.length} peserta. Aktifkan Paket Pro Sekolah di tab Paket & Aktivasi.`
         })
       }
     } else {
@@ -100,7 +123,7 @@ export default defineEventHandler(async (event) => {
       if (mergedSet.size > freeLimit) {
         throw createError({
           statusCode: 402,
-          statusMessage: `Total siswa akan menjadi ${mergedSet.size}, melebihi batas Paket Starter (${freeLimit} siswa). Aktifkan Paket Pro untuk kuota tanpa batas.`
+          statusMessage: `Total peserta akan menjadi ${mergedSet.size}, melebihi batas Paket Starter (${freeLimit} peserta). Aktifkan Paket Pro Sekolah untuk kuota tanpa batas.`
         })
       }
     }
@@ -120,6 +143,8 @@ export default defineEventHandler(async (event) => {
       .first<{ id: string }>()
 
     const gradesJson = s.grades && s.grades.length > 0 ? JSON.stringify(s.grades) : null
+    const extraFieldsJson =
+      s.extraFields && Object.keys(s.extraFields).length > 0 ? JSON.stringify(s.extraFields) : null
     const avgScore =
       s.averageScore !== undefined && s.averageScore !== null && Number.isFinite(Number(s.averageScore))
         ? Number(s.averageScore)
@@ -129,13 +154,15 @@ export default defineEventHandler(async (event) => {
       await db
         .prepare(
           `UPDATE students SET
-            birth_date = ?, birth_place = ?, name = ?, class_name = ?,
-            exam_number = ?, status = ?, average_score = ?, grades_json = ?, custom_note = ?
+            birth_date = ?, birth_place = ?, access_code = ?, name = ?, class_name = ?,
+            exam_number = ?, status = ?, average_score = ?, grades_json = ?,
+            custom_note = ?, doc_number = ?, row_order = ?, extra_fields_json = ?
            WHERE id = ?`
         )
         .bind(
           s.birthDate,
           s.birthPlace?.trim() || null,
+          s.accessCode || null,
           s.name,
           s.className?.trim() || null,
           s.examNumber?.trim() || null,
@@ -143,6 +170,9 @@ export default defineEventHandler(async (event) => {
           avgScore,
           gradesJson,
           s.customNote?.trim() || null,
+          s.docNumber?.trim() || null,
+          s.rowOrder,
+          extraFieldsJson,
           existing.id
         )
         .run()
@@ -151,10 +181,10 @@ export default defineEventHandler(async (event) => {
       await db
         .prepare(
           `INSERT INTO students (
-            id, event_id, nisn, birth_date, birth_place, name,
+            id, event_id, nisn, birth_date, birth_place, access_code, name,
             class_name, exam_number, status, average_score, grades_json,
-            custom_note, verify_token, checked_count
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+            custom_note, doc_number, row_order, extra_fields_json, verify_token, checked_count
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
         )
         .bind(
           generateId('stu'),
@@ -162,6 +192,7 @@ export default defineEventHandler(async (event) => {
           s.nisn,
           s.birthDate,
           s.birthPlace?.trim() || null,
+          s.accessCode || null,
           s.name,
           s.className?.trim() || null,
           s.examNumber?.trim() || null,
@@ -169,6 +200,9 @@ export default defineEventHandler(async (event) => {
           avgScore,
           gradesJson,
           s.customNote?.trim() || null,
+          s.docNumber?.trim() || null,
+          s.rowOrder,
+          extraFieldsJson,
           generateVerifyToken()
         )
         .run()

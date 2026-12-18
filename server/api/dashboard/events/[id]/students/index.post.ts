@@ -16,9 +16,9 @@ export default defineEventHandler(async (event) => {
 
   const db = await getDb(event)
   const evt = await db
-    .prepare('SELECT id, plan, is_demo FROM events WHERE id = ? AND school_id = ?')
+    .prepare('SELECT id, plan, is_demo, secondary_key_mode FROM events WHERE id = ? AND school_id = ?')
     .bind(eventId, school.id)
-    .first<{ id: string; plan: string; is_demo: number }>()
+    .first<{ id: string; plan: string; is_demo: number; secondary_key_mode: string | null }>()
 
   if (!evt) {
     throw createError({ statusCode: 404, statusMessage: 'Event tidak ditemukan.' })
@@ -27,27 +27,45 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: 'Data demo tidak dapat diubah.' })
   }
 
+  const secMode = (evt.secondary_key_mode || 'BIRTH_DATE').toUpperCase()
+
   const body = await readBody<{
     nisn?: string
     name?: string
     birthDate?: string
     birthPlace?: string | null
+    accessCode?: string | null
     className?: string | null
     examNumber?: string | null
     status?: string
     averageScore?: number | null
     customNote?: string | null
+    docNumber?: string | null
   }>(event)
 
   const nisn = normalizeNisn(body?.nisn)
-  const birthDate = normalizeBirthDate(body?.birthDate)
+  const parsedBirthDate = normalizeBirthDate(body?.birthDate)
+  const birthDate = parsedBirthDate || ''
+  const accessCode = body?.accessCode?.trim() || null
   const name = body?.name?.trim() || ''
   const status = normalizeGraduationStatus(body?.status)
 
-  if (!nisn || !birthDate || !name || !status) {
+  if (!nisn || !name || !status) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'NISN, Nama Lengkap, Tanggal Lahir, dan Status wajib diisi dengan benar.'
+      statusMessage: 'Kunci primer, Nama Lengkap, dan Status wajib diisi dengan benar.'
+    })
+  }
+  if (secMode === 'BIRTH_DATE' && !parsedBirthDate) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Tanggal Lahir wajib diisi dengan format yang valid.'
+    })
+  }
+  if (secMode === 'ACCESS_CODE' && !accessCode) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'PIN / Kode Akses wajib diisi.'
     })
   }
 
@@ -64,7 +82,7 @@ export default defineEventHandler(async (event) => {
     if ((countRow?.cnt ?? 0) >= freeLimit) {
       throw createError({
         statusCode: 402,
-        statusMessage: `Kuota Paket Starter (${freeLimit} siswa) sudah penuh. Aktifkan Paket Pro untuk menambah siswa.`
+        statusMessage: `Kuota Paket Starter (${freeLimit} peserta) sudah penuh. Aktifkan Paket Pro Sekolah untuk menambah peserta.`
       })
     }
   }
@@ -74,23 +92,27 @@ export default defineEventHandler(async (event) => {
       ? Number(body.averageScore)
       : null
 
+  const docNumber = body?.docNumber?.trim() || null
+
   if (existing) {
     await db
       .prepare(
         `UPDATE students SET
-          birth_date = ?, birth_place = ?, name = ?, class_name = ?,
-          exam_number = ?, status = ?, average_score = ?, custom_note = ?
+          birth_date = ?, birth_place = ?, access_code = ?, name = ?, class_name = ?,
+          exam_number = ?, status = ?, average_score = ?, custom_note = ?, doc_number = ?
          WHERE id = ?`
       )
       .bind(
         birthDate,
         body?.birthPlace?.trim() || null,
+        accessCode,
         name,
         body?.className?.trim() || null,
         body?.examNumber?.trim() || null,
         status,
         Number.isFinite(avgScore) ? avgScore : null,
         body?.customNote?.trim() || null,
+        docNumber,
         existing.id
       )
       .run()
@@ -98,14 +120,20 @@ export default defineEventHandler(async (event) => {
     return { ok: true, id: existing.id, action: 'updated' }
   }
 
+  const maxOrderRow = await db
+    .prepare('SELECT COALESCE(MAX(row_order), 0) AS max_order FROM students WHERE event_id = ?')
+    .bind(eventId)
+    .first<{ max_order: number }>()
+  const nextOrder = Number(maxOrderRow?.max_order || 0) + 1
+
   const id = generateId('stu')
   await db
     .prepare(
       `INSERT INTO students (
-        id, event_id, nisn, birth_date, birth_place, name,
+        id, event_id, nisn, birth_date, birth_place, access_code, name,
         class_name, exam_number, status, average_score, custom_note,
-        verify_token, checked_count
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        doc_number, row_order, verify_token, checked_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
     .bind(
       id,
@@ -113,12 +141,15 @@ export default defineEventHandler(async (event) => {
       nisn,
       birthDate,
       body?.birthPlace?.trim() || null,
+      accessCode,
       name,
       body?.className?.trim() || null,
       body?.examNumber?.trim() || null,
       status,
       Number.isFinite(avgScore) ? avgScore : null,
       body?.customNote?.trim() || null,
+      docNumber,
+      nextOrder,
       generateVerifyToken()
     )
     .run()

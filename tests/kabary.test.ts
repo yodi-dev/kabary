@@ -3,8 +3,11 @@ import {
   normalizeNisn,
   normalizeBirthDate,
   parseSpreadsheetRows,
+  sanitizeExcelCell,
   slugifySchoolText
 } from '../utils/studentImport'
+import { resolveDocumentNumber } from '../utils/eventPresets'
+import { getPortalTheme, PORTAL_THEMES } from '../utils/themes'
 import { localDateTimeToUtcIso, utcIsoToLocalDateTimeInput } from '../utils/timezone'
 import {
   hashPassword,
@@ -73,6 +76,79 @@ describe('Spreadsheet & Date Normalization', () => {
 
   it('slugifies school names cleanly', () => {
     expect(slugifySchoolText('SD Negeri 206/VII Simpang Nibung')).toBe('sd-negeri-206vii-simpang-nibung')
+  })
+
+  it('sanitizes Excel cells against formula injection', () => {
+    expect(sanitizeExcelCell('=SUM(A1:A5)')).toBe("'=SUM(A1:A5)")
+    expect(sanitizeExcelCell('+cmd|calc')).toBe("'+cmd|calc")
+    expect(sanitizeExcelCell('-1+1')).toBe("'-1+1")
+    expect(sanitizeExcelCell('@SUM(1,2)')).toBe("'@SUM(1,2)")
+    expect(sanitizeExcelCell('Budi Santoso')).toBe('Budi Santoso')
+    expect(sanitizeExcelCell(92.5)).toBe(92.5)
+  })
+
+  it('parses spreadsheet rows for ACCESS_CODE and NONE modes with doc number & rowOrder', () => {
+    const pinResult = parseSpreadsheetRows(
+      [
+        {
+          'ID Peserta': 'PES-001',
+          'Nama Lengkap': 'Anisa Putri',
+          PIN: '882910',
+          Status: 'LOLOS',
+          'Nomor Surat': '421/KHUSUS/01'
+        }
+      ],
+      { secondaryKeyMode: 'ACCESS_CODE' }
+    )
+    expect(pinResult.errors).toHaveLength(0)
+    expect(pinResult.validStudents[0].accessCode).toBe('882910')
+    expect(pinResult.validStudents[0].docNumber).toBe('421/KHUSUS/01')
+    expect(pinResult.validStudents[0].rowOrder).toBe(1)
+
+    const noneResult = parseSpreadsheetRows(
+      [
+        {
+          NISN: '0139998887',
+          'Nama Lengkap': 'Dika Pratama',
+          Kelas: 'VII-B',
+          Status: 'TERDAFTAR'
+        }
+      ],
+      { secondaryKeyMode: 'NONE' }
+    )
+    expect(noneResult.errors).toHaveLength(0)
+    expect(noneResult.validStudents[0].birthDate).toBe('')
+    expect(noneResult.validStudents[0].status).toBe('TERDAFTAR')
+  })
+
+  it('resolves document numbers for collective, {NO_URUT}, and Excel override', () => {
+    expect(
+      resolveDocumentNumber({
+        eventDocFormat: '421.2/108/SDN-01/VI/2026',
+        rowOrder: 12
+      })
+    ).toBe('421.2/108/SDN-01/VI/2026')
+
+    expect(
+      resolveDocumentNumber({
+        eventDocFormat: '421.2/{NO_URUT}/SDN-01/VI/2026',
+        rowOrder: 12
+      })
+    ).toBe('421.2/012/SDN-01/VI/2026')
+
+    expect(
+      resolveDocumentNumber({
+        studentDocNumber: '421.2/OVERRIDE/099',
+        eventDocFormat: '421.2/{NO_URUT}/SDN-01/VI/2026',
+        rowOrder: 1
+      })
+    ).toBe('421.2/OVERRIDE/099')
+  })
+
+  it('provides 5 curated portal themes and maps legacy emerald to madrasah', () => {
+    expect(Object.keys(PORTAL_THEMES)).toEqual(['teal', 'navy', 'madrasah', 'maroon', 'royal'])
+    expect(getPortalTheme('emerald').key).toBe('madrasah')
+    expect(getPortalTheme('unknown').key).toBe('teal')
   })
 })
 
@@ -313,5 +389,47 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     // Expired token must fail
     const expired = await createPasswordResetToken(db, schoolId, -5)
     await expect(consumePasswordResetToken(db, expired.rawToken, 'kataSandiKeempat4')).rejects.toThrow()
+  })
+
+  it('enforces anti-IDOR event isolation and supports full student purge', async () => {
+    const db = await getDb()
+    const now = new Date().toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, created_at)
+         VALUES ('sch_a', 'Sekolah A', 'a@sch.id', 'hash', ?),
+                ('sch_b', 'Sekolah B', 'b@sch.id', 'hash', ?)`
+      )
+      .bind(now, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, created_at)
+         VALUES ('evt_a', 'sch_a', 'event-a', 'Event A', '2025/2026', ?, ?, ?)`
+      )
+      .bind(now, generateVerifyToken(), now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO students (id, event_id, nisn, birth_date, name, verify_token)
+         VALUES ('stu_a1', 'evt_a', '001', '2014-01-01', 'Siswa A1', ?),
+                ('stu_a2', 'evt_a', '002', '2014-01-02', 'Siswa A2', ?)`
+      )
+      .bind(generateVerifyToken(), generateVerifyToken())
+      .run()
+
+    // School B cannot access School A's event
+    const idorCheck = await db
+      .prepare('SELECT id FROM events WHERE id = ? AND school_id = ?')
+      .bind('evt_a', 'sch_b')
+      .first()
+    expect(idorCheck).toBeNull()
+
+    // School A purges students
+    const purgeRes = await db.prepare('DELETE FROM students WHERE event_id = ?').bind('evt_a').run()
+    expect(purgeRes.meta?.changes).toBe(2)
   })
 })

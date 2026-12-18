@@ -1,6 +1,7 @@
 import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
 import { requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
+import { normalizeThemeKey } from '~/utils/themes'
 import { slugifySchoolText } from '~/utils/studentImport'
 import { localDateTimeToUtcIso, type IndonesiaTimezone } from '~/utils/timezone'
 
@@ -36,6 +37,11 @@ export default defineEventHandler(async (event) => {
     skl_number_format?: string | null
     skl_issue_place_date?: string | null
     skl_intro_text?: string | null
+    primary_key_label?: string | null
+    secondary_key_mode?: string | null
+    secondary_key_label?: string | null
+    doc_template?: string | null
+    doc_number_format?: string | null
   }>(event)
 
   const title = body?.title?.trim() || ''
@@ -67,12 +73,22 @@ export default defineEventHandler(async (event) => {
     ? localDateTimeToUtcIso(body.announcement_local, timezone)
     : body?.announcement_at || new Date().toISOString()
 
-  const themeColor = ['teal', 'navy', 'madrasah', 'maroon', 'royal', 'emerald'].includes(body?.theme_color || '')
-    ? body!.theme_color!
-    : 'teal'
+  const themeColor = normalizeThemeKey(body?.theme_color)
 
   const rawStatus = (body?.status || 'PUBLISHED').toUpperCase()
   const status = rawStatus === 'DRAFT' || rawStatus === 'ARCHIVED' ? rawStatus : 'PUBLISHED'
+
+  const primaryKeyLabel = body?.primary_key_label?.trim() || 'NISN'
+  const rawSecMode = (body?.secondary_key_mode || 'BIRTH_DATE').toUpperCase()
+  const secondaryKeyMode =
+    rawSecMode === 'ACCESS_CODE' || rawSecMode === 'NONE' ? rawSecMode : 'BIRTH_DATE'
+  const secondaryKeyLabel = body?.secondary_key_label?.trim() || null
+  const rawDocTemplate = (body?.doc_template || 'SKL').toUpperCase()
+  const docTemplate = ['SKL', 'SPMB', 'KELAS', 'SURAT_KETERANGAN'].includes(rawDocTemplate)
+    ? rawDocTemplate
+    : 'SKL'
+  const docNumberFormat =
+    body?.doc_number_format?.trim() || body?.skl_number_format?.trim() || null
 
   if (existing.status === 'ARCHIVED' && status !== 'ARCHIVED' && school.plan !== 'PRO') {
     const config = useRuntimeConfig(event)
@@ -96,7 +112,9 @@ export default defineEventHandler(async (event) => {
         title = ?, slug = ?, event_type = ?, academic_year = ?,
         announcement_at = ?, timezone = ?, theme_color = ?, status = ?,
         welcome_note = ?, graduation_note = ?, skl_number_format = ?,
-        skl_issue_place_date = ?, skl_intro_text = ?
+        skl_issue_place_date = ?, skl_intro_text = ?,
+        primary_key_label = ?, secondary_key_mode = ?, secondary_key_label = ?,
+        doc_template = ?, doc_number_format = ?
        WHERE id = ? AND school_id = ?`
     )
     .bind(
@@ -110,9 +128,14 @@ export default defineEventHandler(async (event) => {
       status,
       body?.welcome_note?.trim() || null,
       body?.graduation_note?.trim() || null,
-      body?.skl_number_format?.trim() || null,
+      docNumberFormat,
       body?.skl_issue_place_date?.trim() || null,
       body?.skl_intro_text?.trim() || null,
+      primaryKeyLabel,
+      secondaryKeyMode,
+      secondaryKeyLabel,
+      docTemplate,
+      docNumberFormat,
       id,
       school.id
     )

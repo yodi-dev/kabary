@@ -18,12 +18,12 @@ export default defineEventHandler(async (event) => {
 
   const { results: students } = await db
     .prepare(
-      `SELECT id, nisn, birth_date, birth_place, name, class_name, exam_number,
-              status, average_score, grades_json, custom_note, verify_token,
-              checked_count, first_checked_at, last_checked_at
+      `SELECT id, nisn, birth_date, birth_place, access_code, name, class_name, exam_number,
+              status, average_score, grades_json, custom_note, doc_number, row_order,
+              extra_fields_json, verify_token, checked_count, first_checked_at, last_checked_at
        FROM students
        WHERE event_id = ?
-       ORDER BY class_name ASC, name ASC`
+       ORDER BY row_order ASC, class_name ASC, name ASC`
     )
     .bind(id)
     .all()

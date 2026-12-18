@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { generateId, generateVerifyToken, requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
+import { getEventPreset } from '~/utils/eventPresets'
 import { slugifySchoolText } from '~/utils/studentImport'
 import { localDateTimeToUtcIso, type IndonesiaTimezone } from '~/utils/timezone'
 
@@ -66,28 +67,36 @@ export default defineEventHandler(async (event) => {
   const nowIso = new Date().toISOString()
 
   const eventPlan = school.plan === 'PRO' ? 'PRO' : 'FREE'
+  const preset = getEventPreset(eventType)
 
   await db
     .prepare(
       `INSERT INTO events (
         id, school_id, slug, title, event_type, academic_year,
         announcement_at, timezone, theme_color, status, plan,
-        preview_token, welcome_note, graduation_note, is_demo, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teal', 'PUBLISHED', ?, ?, ?, ?, 0, ?)`
+        preview_token, welcome_note, graduation_note, skl_intro_text,
+        primary_key_label, secondary_key_mode, secondary_key_label, doc_template,
+        is_demo, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teal', 'PUBLISHED', ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
     )
     .bind(
       id,
       school.id,
       slug,
       title,
-      eventType,
+      preset.key,
       academicYear,
       announcementAt,
       timezone,
       eventPlan,
       previewToken,
-      'Masukkan NISN dan Tanggal Lahir siswa untuk melihat hasil resmi.',
-      'Harap mengikuti arahan resmi sekolah dan menjaga ketertiban.',
+      preset.defaultWelcomeNote,
+      preset.defaultGraduationNote,
+      preset.defaultDocIntroText,
+      preset.defaultPrimaryKeyLabel,
+      preset.defaultSecondaryKeyMode,
+      preset.defaultSecondaryKeyLabel || null,
+      preset.defaultDocTemplate,
       nowIso
     )
     .run()
