@@ -70,20 +70,117 @@ dialog[open]::backdrop {
 }
 
 .kb-card-hover {
-  transition: transform 180ms var(--ease-out-quint), box-shadow 180ms var(--ease-out-quint), border-color 180ms ease;
+  transition:
+    transform 200ms var(--ease-out-quint),
+    box-shadow 200ms var(--ease-out-quint),
+    border-color 200ms ease,
+    background-color 200ms ease;
 }
 
 .kb-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -12px rgba(15, 37, 43, 0.12);
+  transform: translateY(-4px);
+  border-color: rgba(15, 76, 92, 0.35);
+  box-shadow:
+    0 18px 34px -16px rgba(15, 37, 43, 0.18),
+    0 4px 10px -4px rgba(15, 76, 92, 0.08);
+}
+
+.kb-card-pro-hover {
+  transition:
+    transform 200ms var(--ease-out-quint),
+    box-shadow 200ms var(--ease-out-quint),
+    border-color 200ms ease;
+}
+
+.kb-card-pro-hover:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    0 24px 44px -16px rgba(15, 76, 92, 0.28),
+    0 0 0 1px rgba(15, 76, 92, 0.22);
+}
+
+.kb-doc-float {
+  transition:
+    transform 280ms var(--ease-out-quint),
+    box-shadow 280ms var(--ease-out-quint),
+    border-color 200ms ease;
+}
+
+.kb-doc-float:hover {
+  transform: translateY(-6px) rotate(-0.4deg);
+  border-color: rgba(15, 76, 92, 0.3);
+  box-shadow: 0 26px 50px -18px rgba(15, 37, 43, 0.22);
 }
 
 .kb-btn {
-  transition: transform 140ms var(--ease-out-quint), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+  transition:
+    transform 160ms var(--ease-out-quint),
+    box-shadow 180ms var(--ease-out-quint),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.kb-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -8px rgba(15, 37, 43, 0.24);
 }
 
 .kb-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(0) scale(0.98);
+}
+
+.kb-nav-link {
+  position: relative;
+}
+
+.kb-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--ease-out-quint);
+}
+
+.kb-nav-link:hover::after,
+.kb-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.kb-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 520ms var(--ease-out-quint),
+    transform 520ms var(--ease-out-quint);
+}
+
+.kb-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.kb-swap-enter-active,
+.kb-swap-leave-active {
+  transition:
+    opacity 200ms var(--ease-out-quint),
+    transform 200ms var(--ease-out-quint);
+}
+
+.kb-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.kb-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .kb-toast-enter-active {
@@ -145,13 +242,27 @@ dialog[open]::backdrop {
   }
 
   .kb-card-hover,
+  .kb-card-pro-hover,
+  .kb-doc-float,
   .kb-btn,
+  .kb-nav-link::after,
   .kb-toast-enter-active,
-  .kb-toast-leave-active {
+  .kb-toast-leave-active,
+  .kb-swap-enter-active,
+  .kb-swap-leave-active {
+    transition: none !important;
+  }
+
+  .kb-reveal {
+    opacity: 1 !important;
+    transform: none !important;
     transition: none !important;
   }
 
   .kb-card-hover:hover,
+  .kb-card-pro-hover:hover,
+  .kb-doc-float:hover,
+  .kb-btn:hover:not(:disabled),
   .kb-btn:active:not(:disabled) {
     transform: none !important;
   }

@@ -271,19 +271,19 @@ useHead({
         </p>
 
         <div class="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
-          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ countdownParts.days }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Hari</span>
           </div>
-          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.hours).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Jam</span>
           </div>
-          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.minutes).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Menit</span>
           </div>
-          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-status-negative sm:text-3xl">{{ String(countdownParts.seconds).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Detik</span>
           </div>
@@ -315,7 +315,7 @@ useHead({
               v-for="hint in portal.demoHints"
               :key="hint.primaryKey"
               type="button"
-              class="rounded-lg border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:bg-primary-soft transition"
+              class="kb-btn rounded-lg border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:border-primary hover:bg-primary-soft hover:text-primary"
               @click="applyDemoHint(hint)"
             >
               {{ hint.label }}

@@ -12,6 +12,8 @@ const freeLimit = config.public.freeStudentLimit || 50
 const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
 const ogImageUrl = `${appUrl}/images/og-kabary.png`
 
+useScrollReveal()
+
 useSeoMeta({
   title: 'Kabary by Awanbeo — Portal Pengumuman Resmi & SKL Digital Sekolah',
   description:
@@ -139,8 +141,8 @@ function fillSimPreset(nisn: string) {
     <!-- Top Navbar (Figcraft Shell/Navbar) -->
     <header class="sticky top-0 z-30 border-b border-hairline bg-canvas/95 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <NuxtLink to="/" class="flex items-center gap-2.5">
-          <BrandMark :size="36" />
+        <NuxtLink to="/" class="group flex items-center gap-2.5">
+          <BrandMark :size="36" class="transition-transform duration-200 group-hover:scale-105" />
           <div>
             <span class="block text-base font-bold tracking-tight text-ink leading-none">Kabary</span>
             <span class="block text-[11px] font-medium text-ink-muted">by Awanbeo</span>
@@ -148,10 +150,10 @@ function fillSimPreset(nisn: string) {
         </NuxtLink>
 
         <nav aria-label="Navigasi utama" class="hidden items-center gap-7 text-sm font-medium text-ink-muted md:flex">
-          <a href="#alur" class="hover:text-primary transition">Cara Kerja</a>
-          <a href="#demo" class="hover:text-primary transition">Simulasi Demo</a>
-          <a href="#multi-event" class="hover:text-primary transition">Multi-Event</a>
-          <a href="#harga" class="hover:text-primary transition">Harga</a>
+          <a href="#alur" class="kb-nav-link hover:text-primary transition-colors">Cara Kerja</a>
+          <a href="#demo" class="kb-nav-link hover:text-primary transition-colors">Simulasi Demo</a>
+          <a href="#multi-event" class="kb-nav-link hover:text-primary transition-colors">Multi-Event</a>
+          <a href="#harga" class="kb-nav-link hover:text-primary transition-colors">Harga</a>
         </nav>
 
         <div class="flex items-center gap-2.5">
@@ -193,14 +195,14 @@ function fillSimPreset(nisn: string) {
             <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <NuxtLink
                 to="/register"
-                class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
+                class="group kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
               >
                 <span>Buat Portal Gratis Sekarang</span>
-                <ArrowRight class="h-4 w-4" />
+                <ArrowRight class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </NuxtLink>
               <a
                 href="#demo"
-                class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-ink hover:bg-primary-soft"
+                class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
               >
                 <span>Coba Simulasi Portal</span>
               </a>
@@ -224,7 +226,7 @@ function fillSimPreset(nisn: string) {
 
           <!-- Right Column: Crisp A4 SKL Mockup + Detached Status Strip -->
           <div class="lg:col-span-6 kb-enter-delay-1">
-            <div class="mx-auto max-w-lg rounded-sm border border-hairline bg-white p-6 sm:p-7 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.14)]">
+            <div class="kb-doc-float mx-auto max-w-lg rounded-sm border border-hairline bg-white p-6 sm:p-7 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.14)]">
               <!-- Kop Surat -->
               <div class="flex items-center gap-4 border-b-[3px] border-double border-ink pb-3.5">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary">
@@ -280,15 +282,15 @@ function fillSimPreset(nisn: string) {
                   <span>Nilai Akhir</span>
                 </div>
                 <div class="divide-y divide-hairline bg-white">
-                  <div class="flex justify-between px-3 py-1.5">
+                  <div class="flex justify-between px-3 py-1.5 transition-colors hover:bg-primary-soft/40">
                     <span>Matematika</span>
                     <span class="font-mono font-semibold tabular-nums">92,00</span>
                   </div>
-                  <div class="flex justify-between px-3 py-1.5">
+                  <div class="flex justify-between px-3 py-1.5 transition-colors hover:bg-primary-soft/40">
                     <span>Bahasa Indonesia</span>
                     <span class="font-mono font-semibold tabular-nums">94,00</span>
                   </div>
-                  <div class="flex justify-between px-3 py-1.5">
+                  <div class="flex justify-between px-3 py-1.5 transition-colors hover:bg-primary-soft/40">
                     <span>Ilmu Pengetahuan Alam</span>
                     <span class="font-mono font-semibold tabular-nums">90,00</span>
                   </div>
@@ -323,7 +325,7 @@ function fillSimPreset(nisn: string) {
             </div>
 
             <!-- Detached Status Strip -->
-            <div class="mx-auto mt-3 flex max-w-lg flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-[11px] font-mono shadow-sm">
+            <div class="mx-auto mt-3 flex max-w-lg flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-[11px] font-mono shadow-sm transition-all duration-200 hover:border-primary/40 hover:shadow-md">
               <span class="font-semibold text-ink">Jadwal Terkunci · 05 Mei 2026 10:00 WIB</span>
               <span class="font-semibold text-secondary">Anti-Bocor Data · Verifikasi 2 Kunci</span>
             </div>
@@ -333,48 +335,48 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 2. Multi-Event Strip -->
-    <section id="multi-event" class="border-b border-hairline bg-surface py-12">
+    <section id="multi-event" data-reveal class="kb-reveal border-b border-hairline bg-surface py-12">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">
           Satu Akun Sekolah, Untuk Sepanjang Tahun Ajaran
         </p>
 
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
-            <span class="inline-block rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-canvas p-5 hover:bg-surface">
+            <span class="inline-block rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent transition-transform duration-200 group-hover:scale-105">
               Mei – Juni
             </span>
-            <h2 class="mt-3 text-base font-bold text-ink">Kelulusan &amp; SKL</h2>
+            <h2 class="mt-3 text-base font-bold text-ink transition-colors group-hover:text-primary">Kelulusan &amp; SKL</h2>
             <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
               Pengumuman kelulusan SD/SMP/SMA/Madrasah + cetak SKL otomatis ber-QR Code.
             </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
-            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-canvas p-5 hover:bg-surface">
+            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary transition-transform duration-200 group-hover:scale-105">
               Juni – Juli
             </span>
-            <h2 class="mt-3 text-base font-bold text-ink">Seleksi SPMB / PPDB</h2>
+            <h2 class="mt-3 text-base font-bold text-ink transition-colors group-hover:text-primary">Seleksi SPMB / PPDB</h2>
             <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
               Hasil penerimaan peserta didik baru lengkap dengan bukti diterima &amp; info daftar ulang.
             </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
-            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-canvas p-5 hover:bg-surface">
+            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary transition-transform duration-200 group-hover:scale-105">
               Juli
             </span>
-            <h2 class="mt-3 text-base font-bold text-ink">Pembagian Kelas</h2>
+            <h2 class="mt-3 text-base font-bold text-ink transition-colors group-hover:text-primary">Pembagian Kelas</h2>
             <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
               Penempatan rombel &amp; wali kelas rapi tanpa antre di depan papan pengumuman.
             </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
-            <span class="inline-block rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-bold text-ink-muted">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-canvas p-5 hover:bg-surface">
+            <span class="inline-block rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-bold text-ink-muted transition-transform duration-200 group-hover:scale-105">
               Sepanjang Tahun
             </span>
-            <h2 class="mt-3 text-base font-bold text-ink">Seleksi Umum &amp; Beasiswa</h2>
+            <h2 class="mt-3 text-base font-bold text-ink transition-colors group-hover:text-primary">Seleksi Umum &amp; Beasiswa</h2>
             <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
               Beasiswa, seleksi OSIS, lomba, kursus, atau penetapan peserta dengan PIN akses.
             </p>
@@ -384,7 +386,7 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 3. How It Works (3 Steps) -->
-    <section id="alur" class="border-b border-hairline bg-canvas py-16 sm:py-20">
+    <section id="alur" data-reveal class="kb-reveal border-b border-hairline bg-canvas py-16 sm:py-20">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
           <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Cara Kerja</p>
@@ -397,31 +399,31 @@ function fillSimPreset(nisn: string) {
         </div>
 
         <div class="mt-10 grid gap-6 md:grid-cols-3">
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
-            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
               01
             </span>
-            <h3 class="mt-4 text-lg font-bold text-ink">Unggah Excel dari Dapodik</h3>
+            <h3 class="mt-4 text-lg font-bold text-ink transition-colors group-hover:text-primary">Unggah Excel dari Dapodik</h3>
             <p class="mt-2 text-sm leading-relaxed text-ink-muted">
               Unduh contoh Excel, salin daftar NISN, tanggal lahir, status kelulusan, dan nilai mapel. Data langsung diperiksa otomatis sebelum disimpan.
             </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
-            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
               02
             </span>
-            <h3 class="mt-4 text-lg font-bold text-ink">Kunci Jadwal &amp; Kop Surat</h3>
+            <h3 class="mt-4 text-lg font-bold text-ink transition-colors group-hover:text-primary">Kunci Jadwal &amp; Kop Surat</h3>
             <p class="mt-2 text-sm leading-relaxed text-ink-muted">
               Atur jam buka WIB/WITA/WIT yang terbuka otomatis sesuai jadwal resmi, pilih 1 dari 5 tema warna sekolah, lalu unggah logo &amp; TTD Kepala Sekolah.
             </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
-            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+          <div class="group kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white group-hover:scale-105">
               03
             </span>
-            <h3 class="mt-4 text-lg font-bold text-ink">Bagikan Tautan &amp; Pantau Statistik</h3>
+            <h3 class="mt-4 text-lg font-bold text-ink transition-colors group-hover:text-primary">Bagikan Tautan &amp; Pantau Statistik</h3>
             <p class="mt-2 text-sm leading-relaxed text-ink-muted">
               Kirim 1 tautan ke grup WhatsApp wali murid. Siswa cetak SKL PDF A4 ber-QR Code, panitia pantau rekap pembukaan secara langsung.
             </p>
@@ -431,7 +433,7 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 4. Interactive Portal Simulation (Figcraft Section 4) -->
-    <section id="demo" class="border-b border-hairline bg-surface py-16 sm:py-20">
+    <section id="demo" data-reveal class="kb-reveal border-b border-hairline bg-surface py-16 sm:py-20">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
           <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Simulasi Portal Peserta</p>
@@ -506,59 +508,77 @@ function fillSimPreset(nisn: string) {
 
             <!-- Right: Amplop Kabar Result Card -->
             <div class="lg:col-span-6 space-y-3">
-              <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
-                <span
-                  :class="
-                    simResult.status === 'LULUS'
-                      ? 'border-status-positive-border bg-status-positive-bg text-status-positive'
-                      : 'border-status-pending-border bg-status-pending-bg text-status-pending'
-                  "
-                  class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold"
-                >
+              <Transition name="kb-swap" mode="out-in">
+                <div :key="simResult.nisn" class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
                   <span
-                    :class="simResult.status === 'LULUS' ? 'bg-status-positive' : 'bg-accent'"
-                    class="h-1.5 w-1.5 rounded-full"
-                  ></span>
-                  {{ simResult.status === 'LULUS' ? 'SELAMAT · DINYATAKAN LULUS' : 'STATUS PENGUMUMAN · DITUNDA' }}
-                </span>
-
-                <h3 class="mt-3 font-serif text-2xl font-bold text-ink">{{ simResult.name }}</h3>
-                <p class="mt-1 font-mono text-xs text-ink-muted">
-                  NISN {{ simResult.nisn }} · Kelas {{ simResult.className }} · Rata-rata {{ simResult.average }}
-                </p>
-
-                <div class="mt-4 rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink">
-                  {{ simResult.note }}
-                </div>
-
-                <div class="mt-5 flex flex-wrap gap-2.5">
-                  <NuxtLink
-                    to="/s/sdn-merdeka-01-demo"
-                    class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                    :class="
+                      simResult.status === 'LULUS'
+                        ? 'border-status-positive-border bg-status-positive-bg text-status-positive'
+                        : 'border-status-pending-border bg-status-pending-bg text-status-pending'
+                    "
+                    class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold"
                   >
-                    Coba Demo Portal &amp; SKL
-                  </NuxtLink>
-                  <NuxtLink
-                    to="/s/smpn-nusantara-countdown-demo"
-                    class="kb-btn inline-flex min-h-[44px] items-center justify-center rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:bg-primary-soft"
-                  >
-                    Demo Countdown
-                  </NuxtLink>
+                    <span
+                      :class="simResult.status === 'LULUS' ? 'bg-status-positive' : 'bg-accent'"
+                      class="h-1.5 w-1.5 rounded-full"
+                    ></span>
+                    {{ simResult.status === 'LULUS' ? 'SELAMAT · DINYATAKAN LULUS' : 'STATUS PENGUMUMAN · DITUNDA' }}
+                  </span>
+
+                  <h3 class="mt-3 font-serif text-2xl font-bold text-ink">{{ simResult.name }}</h3>
+                  <p class="mt-1 font-mono text-xs text-ink-muted">
+                    NISN {{ simResult.nisn }} · Kelas {{ simResult.className }} · Rata-rata {{ simResult.average }}
+                  </p>
+
+                  <div class="mt-4 rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink">
+                    {{ simResult.note }}
+                  </div>
+
+                  <div class="mt-5 flex flex-wrap gap-2.5">
+                    <NuxtLink
+                      to="/s/sdn-merdeka-01-demo"
+                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                    >
+                      Coba Demo Portal &amp; SKL
+                    </NuxtLink>
+                    <NuxtLink
+                      to="/s/smpn-nusantara-countdown-demo"
+                      class="kb-btn inline-flex min-h-[44px] items-center justify-center rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
+                    >
+                      Demo Countdown
+                    </NuxtLink>
+                  </div>
                 </div>
-              </div>
+              </Transition>
 
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-pending-border bg-accent-soft px-4 py-2.5 font-mono text-[11px] text-accent">
-                <span>
-                  Data uji coba:
-                  <button type="button" class="font-bold underline hover:opacity-80" @click="fillSimPreset('0098412573')">
+                <span class="font-semibold">Data uji coba (Tgl 14/08/2011):</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    :class="
+                      simResult.nisn === '0098412573'
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-surface text-accent border-status-pending-border hover:bg-primary-soft hover:text-primary'
+                    "
+                    class="kb-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold"
+                    @click="fillSimPreset('0098412573')"
+                  >
                     0098412573 (Lulus)
                   </button>
-                  ·
-                  <button type="button" class="font-bold underline hover:opacity-80" @click="fillSimPreset('0098412574')">
+                  <button
+                    type="button"
+                    :class="
+                      simResult.nisn === '0098412574'
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-surface text-accent border-status-pending-border hover:bg-primary-soft hover:text-primary'
+                    "
+                    class="kb-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold"
+                    @click="fillSimPreset('0098412574')"
+                  >
                     0098412574 (Ditunda)
                   </button>
-                  · Tgl 14/08/2011
-                </span>
+                </div>
               </div>
             </div>
           </div>
@@ -567,7 +587,7 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 5. Security Comparison (Figcraft Section 5) -->
-    <section class="border-b border-hairline bg-canvas py-16 sm:py-20">
+    <section data-reveal class="kb-reveal border-b border-hairline bg-canvas py-16 sm:py-20">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
           <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Keamanan &amp; Efisiensi Operasional</p>
@@ -578,7 +598,7 @@ function fillSimPreset(nisn: string) {
 
         <div class="mt-10 grid gap-6 md:grid-cols-2">
           <!-- Cara Lama -->
-          <div class="rounded-2xl border border-status-negative-border bg-status-negative-bg/60 p-6 sm:p-7">
+          <div class="rounded-2xl border border-status-negative-border bg-status-negative-bg/60 p-6 sm:p-7 transition-all duration-200 hover:border-status-negative/60 hover:shadow-md">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-status-negative-border bg-surface px-3 py-1 text-[11px] font-bold text-status-negative">
               <span class="h-1.5 w-1.5 rounded-full bg-status-negative"></span>
               CARA LAMA (RISIKO TINGGI)
@@ -604,7 +624,7 @@ function fillSimPreset(nisn: string) {
           </div>
 
           <!-- Kabary by Awanbeo -->
-          <div class="rounded-2xl border border-primary/30 bg-surface p-6 sm:p-7 shadow-sm">
+          <div class="kb-card-pro-hover rounded-2xl border border-primary/30 bg-surface p-6 sm:p-7 shadow-sm">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-status-positive-border bg-status-positive-bg px-3 py-1 text-[11px] font-bold text-status-positive">
               <span class="h-1.5 w-1.5 rounded-full bg-status-positive"></span>
               KABARY BY AWANBEO
@@ -633,7 +653,7 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 6. Pricing Section (Figcraft Section 6) -->
-    <section id="harga" class="bg-surface py-16 sm:py-20">
+    <section id="harga" data-reveal class="kb-reveal bg-surface py-16 sm:py-20">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
           <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">
@@ -649,7 +669,7 @@ function fillSimPreset(nisn: string) {
 
         <div class="mt-10 grid gap-6 md:grid-cols-2 items-stretch">
           <!-- Starter -->
-          <div class="rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
             <div>
               <h3 class="text-xl font-bold text-ink">Starter</h3>
               <p class="mt-1 text-xs text-ink-muted">Gratis selamanya · Cocok untuk uji coba &amp; sekolah kecil.</p>
@@ -689,7 +709,7 @@ function fillSimPreset(nisn: string) {
           </div>
 
           <!-- Pro Sekolah -->
-          <div class="rounded-2xl border-2 border-primary bg-surface p-7 shadow-lg flex flex-col justify-between">
+          <div class="kb-card-pro-hover rounded-2xl border-2 border-primary bg-surface p-7 shadow-lg flex flex-col justify-between">
             <div>
               <span class="inline-flex items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
                 <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
@@ -743,20 +763,20 @@ function fillSimPreset(nisn: string) {
         <div class="mt-8 rounded-2xl border border-hairline bg-canvas p-6">
           <p class="font-serif text-base font-bold text-ink">Add-on Opsional (Kapan Saja Dibutuhkan)</p>
           <div class="mt-4 grid gap-4 sm:grid-cols-3">
-            <div class="rounded-xl border border-hairline bg-surface p-4">
-              <p class="text-xs font-bold text-ink">Domain Resmi Sekolah (Tanpa Label Kabary)</p>
+            <div class="group kb-card-hover rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink transition-colors group-hover:text-primary">Domain Resmi Sekolah (Tanpa Label Kabary)</p>
               <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
                 Pakai alamat web sekolah sendiri (mis. kelulusan.sekolah.sch.id) tanpa tulisan Kabary.
               </p>
             </div>
-            <div class="rounded-xl border border-hairline bg-surface p-4">
-              <p class="text-xs font-bold text-ink">Tampilan Perayaan &amp; Sambutan Kepsek</p>
+            <div class="group kb-card-hover rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink transition-colors group-hover:text-primary">Tampilan Perayaan &amp; Sambutan Kepsek</p>
               <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
                 Amplop digital yang terbuka, ucapan selamat meriah, foto gedung &amp; sambutan Kepala Sekolah.
               </p>
             </div>
-            <div class="rounded-xl border border-hairline bg-surface p-4">
-              <p class="text-xs font-bold text-ink">Jasa Terima Beres (Rp 50K–100K / acara)</p>
+            <div class="group kb-card-hover rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink transition-colors group-hover:text-primary">Jasa Terima Beres (Rp 50K–100K / acara)</p>
               <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
                 Tim Awanbeo bantu rapikan Excel, bersihkan latar tanda tangan/stempel hingga portal siap tayang.
               </p>
@@ -767,12 +787,12 @@ function fillSimPreset(nisn: string) {
     </section>
 
     <!-- 7. Full-Bleed Final CTA Band (Figcraft Section 7) -->
-    <section class="relative overflow-hidden bg-primary py-16 text-center text-white">
+    <section data-reveal class="kb-reveal group relative overflow-hidden bg-primary py-16 text-center text-white">
       <svg
         aria-hidden="true"
         viewBox="0 0 240 240"
         fill="none"
-        class="pointer-events-none absolute right-6 -top-10 h-60 w-60 opacity-15"
+        class="pointer-events-none absolute right-6 -top-10 h-60 w-60 opacity-15 transition-transform duration-700 group-hover:rotate-12 group-hover:scale-105"
       >
         <circle cx="120" cy="120" r="96" stroke="#F7F5F0" stroke-width="1.5" stroke-dasharray="6 6" />
         <circle cx="120" cy="120" r="68" stroke="#B45309" stroke-width="2" />
@@ -789,10 +809,10 @@ function fillSimPreset(nisn: string) {
         <div class="mt-7">
           <NuxtLink
             to="/register"
-            class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-sm font-bold text-primary hover:bg-canvas shadow-sm"
+            class="group/btn kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-sm font-bold text-primary hover:bg-canvas shadow-sm"
           >
             <span>Buat Akun Sekolah Gratis</span>
-            <ArrowRight class="h-4 w-4" />
+            <ArrowRight class="h-4 w-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
           </NuxtLink>
         </div>
       </div>
