@@ -83,12 +83,12 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Selaraskan tampilan `/dashboard` & `/dashboard/events/[id]` (4-tab) sesuai prototipe Figcraft
 - [x] Uji alur CRUD event & import/ekspor `xlsx` (termasuk sanitasi formula injection), jalankan `npm test`, lalu _commit_
 
-#### Slice 3 — Portal Peserta & Modal "Amplop Kabar" (`/s/[slug]`)
+#### Slice 3 — Portal Peserta & Modal "Amplop Kabar" (`/s/[slug]`) `[SELESAI]`
 
-- [ ] Perbarui endpoint `/api/public/events/[slug]/check` agar mendukung kunci cek fleksibel, tetap mengembalikan maksimal 1 data peserta yang cocok, dan mengunci _countdown_ di sisi server (WIB/WITA/WIT)
-- [ ] Selaraskan UI `/s/[slug]` sesuai prototipe Figcraft: mode _countdown_ terkunci server, form verifikasi fleksibel dengan validasi _inline_, dan modal hasil "Amplop Kabar"
-- [ ] Uji skenario _countdown_ belum/sudah dibuka, input salah, dan kecocokan tiap jenis kunci cek di browser
-- [ ] Perbarui test endpoint publik di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
+- [x] Perbarui endpoint `/api/public/events/[slug]/check` agar mendukung kunci cek fleksibel, tetap mengembalikan maksimal 1 data peserta yang cocok, dan mengunci _countdown_ di sisi server (WIB/WITA/WIT)
+- [x] Selaraskan UI `/s/[slug]` sesuai prototipe Figcraft: mode _countdown_ terkunci server, form verifikasi fleksibel dengan validasi _inline_, dan modal hasil "Amplop Kabar"
+- [x] Uji skenario _countdown_ belum/sudah dibuka, input salah, dan kecocokan tiap jenis kunci cek di browser
+- [x] Perbarui test endpoint publik di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
 
 #### Slice 4 — Dokumen Resmi A4 & Verifikasi QR (`/doc/[token]` & `/verify/[token]`)
 

@@ -30,6 +30,7 @@ import {
   consumePasswordResetToken,
   createPasswordResetToken
 } from '../server/utils/passwordReset'
+import { verifyPublicCheck } from '../server/utils/publicCheck'
 
 describe('Spreadsheet & Date Normalization', () => {
   it('preserves leading zeros on NISN with Excel apostrophe', () => {
@@ -431,5 +432,103 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     // School A purges students
     const purgeRes = await db.prepare('DELETE FROM students WHERE event_id = ?').bind('evt_a').run()
     expect(purgeRes.meta?.changes).toBe(2)
+  })
+
+  it('enforces server-locked countdown, preview bypass, and flexible check modes (BIRTH_DATE, ACCESS_CODE, NONE)', async () => {
+    const db = await getDb()
+    const now = new Date().toISOString()
+    const past = new Date(Date.now() - 60_000).toISOString()
+    const future = new Date(Date.now() + 3600_000).toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, plan, created_at)
+         VALUES ('sch_pub', 'SMA Publik', 'pub@sch.id', 'hash', 'FREE', ?)`
+      )
+      .bind(now)
+      .run()
+
+    // 1. Future countdown event (BIRTH_DATE, Starter FREE)
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, status, plan, primary_key_label, secondary_key_mode, created_at)
+         VALUES ('evt_future', 'sch_pub', 'portal-future', 'Kelulusan', '2025/2026', ?, 'prev_future', 'PUBLISHED', 'FREE', 'NISN', 'BIRTH_DATE', ?)`
+      )
+      .bind(future, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO students (id, event_id, nisn, birth_date, name, status, verify_token, checked_count)
+         VALUES ('stu_f1', 'evt_future', '0123456789', '2014-05-12', 'Rani Starter', 'LULUS', 'tok_f1', 0)`
+      )
+      .run()
+
+    // Blocked before announcement_at
+    await expect(
+      verifyPublicCheck(db, 'portal-future', { primaryKey: '0123456789', secondaryKey: '2014-05-12' })
+    ).rejects.toThrow()
+
+    // Preview token bypasses lock and does not increment checked_count
+    const prevRes = await verifyPublicCheck(db, 'portal-future', {
+      primaryKey: '0123456789',
+      secondaryKey: '2014-05-12',
+      previewToken: 'prev_future'
+    })
+    expect(prevRes.student.name).toBe('Rani Starter')
+    expect(prevRes.docToken).toBe('tok_f1') // Starter still gets PDF docToken!
+
+    const stuAfterPrev = await db
+      .prepare('SELECT checked_count FROM students WHERE id = ?')
+      .bind('stu_f1')
+      .first<{ checked_count: number }>()
+    expect(stuAfterPrev?.checked_count).toBe(0)
+
+    // 2. Open ACCESS_CODE event
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, status, plan, primary_key_label, secondary_key_mode, secondary_key_label, created_at)
+         VALUES ('evt_pin', 'sch_pub', 'portal-pin', 'Seleksi Beasiswa', '2025/2026', ?, 'prev_pin', 'PUBLISHED', 'FREE', 'ID Peserta', 'ACCESS_CODE', 'PIN Ujian', ?)`
+      )
+      .bind(past, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO students (id, event_id, nisn, birth_date, access_code, name, status, verify_token, checked_count)
+         VALUES ('stu_p1', 'evt_pin', 'PES-001', '', 'AB12CD', 'Andi Pin', 'LOLOS', 'tok_p1', 0)`
+      )
+      .run()
+
+    await expect(
+      verifyPublicCheck(db, 'portal-pin', { primaryKey: 'PES-001', secondaryKey: 'SALAH' })
+    ).rejects.toThrow()
+
+    const pinRes = await verifyPublicCheck(db, 'portal-pin', {
+      primaryKey: 'PES-001',
+      secondaryKey: ' ab12cd '
+    })
+    expect(pinRes.student.name).toBe('Andi Pin')
+    expect(pinRes.docToken).toBe('tok_p1')
+
+    // 3. Open NONE mode event
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, status, plan, primary_key_label, secondary_key_mode, created_at)
+         VALUES ('evt_none', 'sch_pub', 'portal-none', 'Pembagian Kelas', '2025/2026', ?, 'prev_none', 'PUBLISHED', 'FREE', 'NISN', 'NONE', ?)`
+      )
+      .bind(past, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO students (id, event_id, nisn, birth_date, name, class_name, status, verify_token, checked_count)
+         VALUES ('stu_n1', 'evt_none', '0998877665', '', 'Sari Kelas', 'VII-A', 'TERDAFTAR', 'tok_n1', 0)`
+      )
+      .run()
+
+    const noneRes = await verifyPublicCheck(db, 'portal-none', { primaryKey: '0998877665' })
+    expect(noneRes.student.name).toBe('Sari Kelas')
+    expect(noneRes.student.className).toBe('VII-A')
   })
 })

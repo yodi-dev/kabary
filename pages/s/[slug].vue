@@ -24,6 +24,13 @@ const { data: portal, error: fetchError, refresh } = await useFetch(
 )
 
 const theme = computed(() => getPortalTheme(portal.value?.event?.themeColor))
+const primaryKeyLabel = computed(() => portal.value?.event?.primaryKeyLabel || 'NISN')
+const secondaryKeyMode = computed(() => portal.value?.event?.secondaryKeyMode || 'BIRTH_DATE')
+const secondaryKeyLabel = computed(() =>
+  secondaryKeyMode.value === 'ACCESS_CODE'
+    ? portal.value?.event?.secondaryKeyLabel || 'PIN / Kode Akses'
+    : 'Tanggal Lahir'
+)
 
 // Server-offset countdown
 const serverOffsetMs = ref(0)
@@ -72,8 +79,8 @@ onUnmounted(() => {
 })
 
 // Student check form
-const nisn = ref('')
-const birthDate = ref('')
+const primaryKey = ref('')
+const secondaryKey = ref('')
 const checking = ref(false)
 const checkError = ref('')
 
@@ -85,12 +92,14 @@ interface CheckResult {
     birthPlace: string | null
     className: string | null
     examNumber: string | null
-    status: 'LULUS' | 'TIDAK LULUS' | 'DITUNDA'
+    status: string
     averageScore: number | null
     grades: { subject: string; score: number | string }[]
+    extraFields: Record<string, string> | null
     customNote: string | null
   }
   graduationNote: string | null
+  docToken: string | null
   sklToken: string | null
   isPro: boolean
 }
@@ -99,21 +108,51 @@ const resultData = ref<CheckResult | null>(null)
 const resultDialogRef = ref<HTMLDialogElement | null>(null)
 const { openDialog: openResultDialog, closeDialog: closeResultDialog } = useDialogLightDismiss(resultDialogRef)
 
-function applyDemoHint(hint: { nisn: string; birthDate: string }) {
-  nisn.value = hint.nisn
-  birthDate.value = hint.birthDate
+function applyDemoHint(hint: { primaryKey: string; secondaryKey: string }) {
+  primaryKey.value = hint.primaryKey
+  secondaryKey.value = hint.secondaryKey
   checkError.value = ''
+}
+
+function getStatusVariant(status: string): 'positive' | 'pending' | 'negative' {
+  const upper = (status || '').toUpperCase()
+  if (['LULUS', 'DITERIMA', 'LOLOS', 'TERDAFTAR'].includes(upper)) return 'positive'
+  if (['DITUNDA', 'CADANGAN', 'VERIFIKASI'].includes(upper)) return 'pending'
+  return 'negative'
+}
+
+function getStatusHeadline(status: string): string {
+  const upper = (status || '').toUpperCase()
+  if (upper === 'LULUS') return 'SELAMAT! DINYATAKAN LULUS'
+  if (upper === 'DITERIMA') return 'SELAMAT! DINYATAKAN DITERIMA'
+  if (upper === 'LOLOS') return 'SELAMAT! DINYATAKAN LOLOS'
+  if (upper === 'TERDAFTAR') return 'PENEMPATAN KELAS RESMI'
+  if (upper === 'CADANGAN') return 'STATUS CADANGAN'
+  if (upper === 'VERIFIKASI') return 'DALAM PROSES VERIFIKASI'
+  if (upper === 'DITUNDA') return 'PENGUMUMAN DITUNDA'
+  if (upper === 'BELUM DITERIMA') return 'BELUM DITERIMA'
+  return 'MOHON MAAF, TIDAK LULUS'
 }
 
 async function handleCheck() {
   checkError.value = ''
+
+  if (!primaryKey.value.trim()) {
+    checkError.value = `${primaryKeyLabel.value} wajib diisi.`
+    return
+  }
+  if (secondaryKeyMode.value !== 'NONE' && !secondaryKey.value.trim()) {
+    checkError.value = `${secondaryKeyLabel.value} wajib diisi.`
+    return
+  }
+
   checking.value = true
   try {
     const res = await $fetch<CheckResult>(`/api/public/events/${slug.value}/check`, {
       method: 'POST',
       body: {
-        nisn: nisn.value,
-        birthDate: birthDate.value,
+        primaryKey: primaryKey.value,
+        secondaryKey: secondaryKeyMode.value === 'NONE' ? undefined : secondaryKey.value,
         previewToken: previewToken.value || undefined
       }
     })
@@ -121,7 +160,9 @@ async function handleCheck() {
     openResultDialog()
   } catch (err: any) {
     checkError.value =
-      err?.data?.statusMessage || err?.statusMessage || 'Data siswa tidak ditemukan. Periksa NISN dan Tanggal Lahir.'
+      err?.data?.statusMessage ||
+      err?.statusMessage ||
+      `Data tidak ditemukan. Pastikan ${primaryKeyLabel.value} sudah sesuai.`
   } finally {
     checking.value = false
   }
@@ -129,7 +170,7 @@ async function handleCheck() {
 
 useHead({
   title: computed(() =>
-    portal.value ? `${portal.value.event.title} | ${portal.value.school.name}` : 'Portal Pengumuman Sekolah'
+    portal.value ? `${portal.value.event.title} | ${portal.value.school.name}` : 'Portal Pengumuman Resmi'
   )
 })
 </script>
@@ -137,25 +178,25 @@ useHead({
 <template>
   <div
     :class="`bg-gradient-to-br ${theme.bgPage}`"
-    class="min-h-screen flex flex-col items-center justify-between px-4 py-10"
+    class="min-h-screen flex flex-col items-center justify-between px-4 py-10 text-ink"
   >
     <!-- Preview Banner -->
     <div
       v-if="portal?.isPreview"
-      class="mb-6 w-full max-w-xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-900"
+      class="mb-6 w-full max-w-xl rounded-xl border border-status-pending-border bg-status-pending-bg px-4 py-2.5 text-center text-xs font-semibold text-status-pending"
     >
-      Mode Pratinjau Operator Aktif — Countdown dilewati &amp; statistik pembukaan siswa tidak dicatat.
+      Mode Pratinjau Operator Aktif — Countdown dilewati &amp; statistik pembukaan peserta tidak dicatat.
     </div>
 
     <!-- Error 404 -->
-    <div v-if="fetchError" class="my-auto w-full max-w-md rounded-2xl border border-hairline bg-white p-8 text-center shadow-sm">
-      <h1 class="font-serif text-2xl font-medium text-navy-950">Portal Tidak Ditemukan</h1>
-      <p class="mt-2 text-sm text-navy-600">
-        Tautan pengumuman sekolah tidak valid atau belum dipublikasikan oleh operator sekolah.
+    <div v-if="fetchError" class="my-auto w-full max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
+      <h1 class="font-serif text-2xl font-medium text-ink">Portal Tidak Ditemukan</h1>
+      <p class="mt-2 text-sm text-ink-muted">
+        Tautan pengumuman tidak valid atau belum dipublikasikan oleh operator sekolah.
       </p>
       <NuxtLink
         to="/"
-        class="mt-6 inline-block rounded-xl bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white"
+        class="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover transition"
       >
         Kembali ke Kabary
       </NuxtLink>
@@ -176,13 +217,13 @@ useHead({
         >
           Tahun Ajaran {{ portal.event.academicYear }}
         </span>
-        <h1 class="mt-3 text-xl font-bold text-navy-700 sm:text-2xl">
+        <h1 class="mt-3 text-xl font-bold text-ink sm:text-2xl">
           {{ portal.event.title }}
         </h1>
         <h2 :class="theme.primaryText" class="mt-1 font-serif text-3xl font-semibold sm:text-4xl">
           {{ portal.school.name }}
         </h2>
-        <p v-if="portal.school.kabupaten" class="mt-1 text-xs text-navy-500">
+        <p v-if="portal.school.kabupaten" class="mt-1 text-xs text-ink-muted">
           {{ portal.school.kabupaten }}{{ portal.school.npsn ? ` · NPSN ${portal.school.npsn}` : '' }}
         </p>
       </div>
@@ -190,39 +231,39 @@ useHead({
       <!-- Locked Countdown Card -->
       <section
         v-if="!portal.isOpen"
-        class="mt-8 rounded-3xl border border-hairline bg-white p-6 sm:p-8 text-center shadow-xl"
+        class="mt-8 rounded-3xl border border-hairline bg-surface p-6 sm:p-8 text-center shadow-[0_8px_24px_-8px_rgba(15,37,43,0.08)]"
       >
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <Clock class="h-6 w-6" />
         </div>
-        <h3 class="mt-4 text-lg font-bold text-navy-950">Pengumuman Belum Dibuka</h3>
-        <p class="mt-1.5 text-sm text-navy-600">
-          Portal akan dibuka serentak oleh server pada:
+        <h3 class="mt-4 text-lg font-bold text-ink">Pengumuman Belum Dibuka</h3>
+        <p class="mt-1.5 text-sm text-ink-muted">
+          Portal akan terbuka otomatis sesuai jadwal resmi sekolah:
         </p>
-        <p class="mt-1 text-sm font-bold text-navy-900">
+        <p class="mt-1 text-sm font-bold text-ink">
           {{ formatIndonesianAnnouncementTime(portal.event.announcementAt, portal.event.timezone as IndonesiaTimezone) }}
         </p>
 
         <div class="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
-          <div class="rounded-2xl bg-canvas p-3">
-            <span class="block font-mono text-2xl font-bold text-navy-950 sm:text-3xl">{{ countdownParts.days }}</span>
-            <span class="text-[11px] font-semibold uppercase text-navy-500">Hari</span>
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+            <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ countdownParts.days }}</span>
+            <span class="text-[11px] font-semibold uppercase text-ink-muted">Hari</span>
           </div>
-          <div class="rounded-2xl bg-canvas p-3">
-            <span class="block font-mono text-2xl font-bold text-navy-950 sm:text-3xl">{{ String(countdownParts.hours).padStart(2, '0') }}</span>
-            <span class="text-[11px] font-semibold uppercase text-navy-500">Jam</span>
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+            <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.hours).padStart(2, '0') }}</span>
+            <span class="text-[11px] font-semibold uppercase text-ink-muted">Jam</span>
           </div>
-          <div class="rounded-2xl bg-canvas p-3">
-            <span class="block font-mono text-2xl font-bold text-navy-950 sm:text-3xl">{{ String(countdownParts.minutes).padStart(2, '0') }}</span>
-            <span class="text-[11px] font-semibold uppercase text-navy-500">Menit</span>
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+            <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.minutes).padStart(2, '0') }}</span>
+            <span class="text-[11px] font-semibold uppercase text-ink-muted">Menit</span>
           </div>
-          <div class="rounded-2xl bg-canvas p-3">
-            <span class="block font-mono text-2xl font-bold text-red-600 sm:text-3xl">{{ String(countdownParts.seconds).padStart(2, '0') }}</span>
-            <span class="text-[11px] font-semibold uppercase text-navy-500">Detik</span>
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
+            <span class="block font-mono tabular-nums text-2xl font-bold text-status-negative sm:text-3xl">{{ String(countdownParts.seconds).padStart(2, '0') }}</span>
+            <span class="text-[11px] font-semibold uppercase text-ink-muted">Detik</span>
           </div>
         </div>
 
-        <p v-if="portal.event.welcomeNote" class="mt-6 text-xs leading-relaxed text-navy-500">
+        <p v-if="portal.event.welcomeNote" class="mt-6 text-xs leading-relaxed text-ink-muted">
           {{ portal.event.welcomeNote }}
         </p>
       </section>
@@ -231,24 +272,24 @@ useHead({
       <section
         v-else
         :class="theme.accentBorder"
-        class="mt-8 rounded-3xl border bg-white p-6 sm:p-8 shadow-xl"
+        class="mt-8 rounded-3xl border bg-surface p-6 sm:p-8 shadow-[0_8px_24px_-8px_rgba(15,37,43,0.08)]"
       >
-        <p v-if="portal.event.welcomeNote" class="mb-5 text-sm leading-relaxed text-navy-600">
+        <p v-if="portal.event.welcomeNote" class="mb-5 text-sm leading-relaxed text-ink-muted">
           {{ portal.event.welcomeNote }}
         </p>
 
         <!-- Demo Quick Fill Pills (ONLY for Demo Events) -->
-        <div v-if="portal.demoHints?.length" class="mb-5 rounded-2xl border border-navy-100 bg-navy-50/60 p-3.5">
-          <p class="flex items-center gap-1.5 text-xs font-bold text-navy-800 mb-2">
-            <Sparkles class="h-3.5 w-3.5" />
+        <div v-if="portal.demoHints?.length" class="mb-5 rounded-2xl border border-hairline bg-canvas p-3.5">
+          <p class="flex items-center gap-1.5 text-xs font-bold text-ink mb-2">
+            <Sparkles class="h-3.5 w-3.5 text-accent" />
             <span>Isi Otomatis Data Simulasi:</span>
           </p>
           <div class="flex flex-wrap gap-1.5">
             <button
               v-for="hint in portal.demoHints"
-              :key="hint.nisn"
+              :key="hint.primaryKey"
               type="button"
-              class="rounded-lg border border-navy-200 bg-white px-2.5 py-1 text-xs font-semibold text-navy-800 hover:bg-navy-100 transition"
+              class="rounded-lg border border-hairline bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:bg-primary-soft transition"
               @click="applyDemoHint(hint)"
             >
               {{ hint.label }}
@@ -260,45 +301,64 @@ useHead({
           v-if="checkError"
           role="alert"
           aria-live="polite"
-          class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          class="mb-4 rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
         >
           {{ checkError }}
         </div>
 
         <form class="space-y-4" @submit.prevent="handleCheck">
           <div>
-            <label for="student-nisn" class="block text-sm font-semibold text-navy-800">
-              NISN / Nomor Peserta
+            <label for="student-primary-key" class="block text-sm font-semibold text-ink">
+              {{ primaryKeyLabel }}
             </label>
             <input
-              id="student-nisn"
-              v-model="nisn"
-              name="nisn"
+              id="student-primary-key"
+              v-model="primaryKey"
+              name="primaryKey"
               type="text"
-              inputmode="numeric"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
               required
               placeholder="Contoh: 0134567890"
               :class="theme.ringFocus"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-navy-200 px-4 py-2.5 text-base font-mono text-navy-900 focus:outline-none focus:ring-2"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink focus:outline-none focus:ring-2"
               @input="checkError = ''"
             />
           </div>
 
-          <div>
-            <label for="student-birthdate" class="block text-sm font-semibold text-navy-800">
+          <div v-if="secondaryKeyMode === 'BIRTH_DATE'">
+            <label for="student-secondary-key" class="block text-sm font-semibold text-ink">
               Tanggal Lahir
             </label>
             <input
-              id="student-birthdate"
-              v-model="birthDate"
-              name="birthDate"
+              id="student-secondary-key"
+              v-model="secondaryKey"
+              name="secondaryKey"
               type="date"
               required
               :class="theme.ringFocus"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-navy-200 px-4 py-2.5 text-base text-navy-900 focus:outline-none focus:ring-2"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base text-ink focus:outline-none focus:ring-2"
+              @input="checkError = ''"
+            />
+          </div>
+
+          <div v-else-if="secondaryKeyMode === 'ACCESS_CODE'">
+            <label for="student-secondary-pin" class="block text-sm font-semibold text-ink">
+              {{ secondaryKeyLabel }}
+            </label>
+            <input
+              id="student-secondary-pin"
+              v-model="secondaryKey"
+              name="secondaryKey"
+              type="text"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              placeholder="Masukkan PIN / Kode Akses"
+              :class="theme.ringFocus"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink focus:outline-none focus:ring-2"
               @input="checkError = ''"
             />
           </div>
@@ -310,98 +370,113 @@ useHead({
             class="mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:opacity-60 transition"
           >
             <Search class="h-4 w-4" />
-            <span>{{ checking ? 'Memeriksa Data...' : 'Lihat Hasil Pengumuman' }}</span>
+            <span>{{ checking ? 'Memeriksa Data...' : 'Buka Amplop Kabar' }}</span>
           </button>
         </form>
       </section>
     </main>
 
     <!-- Footer -->
-    <footer class="mt-12 text-center text-xs text-navy-500">
-      <p>&copy; {{ new Date().getFullYear() }} {{ portal?.school?.name || 'Portal Sekolah' }}</p>
-      <p v-if="portal?.event?.plan !== 'PRO'" class="mt-1">
-        Powered by <NuxtLink to="/" class="font-semibold text-navy-800 hover:underline">Kabary · Awanbeo</NuxtLink>
+    <footer class="mt-12 text-center text-xs text-ink-muted">
+      <p>&copy; {{ new Date().getFullYear() }} {{ portal?.school?.name || 'Portal Instansi' }}</p>
+      <p v-if="!portal?.event?.isPro" class="mt-1">
+        Powered by <NuxtLink to="/" class="font-semibold text-primary hover:underline">Kabary · Awanbeo</NuxtLink>
       </p>
-      <p v-else class="mt-1 inline-flex items-center gap-1 text-navy-400">
-        <ShieldCheck class="h-3.5 w-3.5" />
+      <p v-else class="mt-1 inline-flex items-center gap-1 text-ink-muted">
+        <ShieldCheck class="h-3.5 w-3.5 text-secondary" />
         <span>Terverifikasi oleh Kabary Digital</span>
       </p>
     </footer>
 
-    <!-- Native Result Modal -->
+    <!-- Native Modal "Amplop Kabar" -->
     <dialog
       ref="resultDialogRef"
       closedby="any"
       aria-labelledby="result-modal-title"
-      class="w-full max-w-lg rounded-3xl border border-hairline bg-white p-6 sm:p-8 shadow-2xl"
+      class="w-full max-w-lg rounded-3xl border border-hairline border-t-4 border-t-accent bg-surface p-6 sm:p-8 shadow-2xl"
     >
       <div v-if="resultData" class="space-y-5">
         <div class="flex items-start justify-between gap-4">
-          <h1 id="result-modal-title" class="font-serif text-2xl font-medium text-navy-950">
-            Hasil Pengumuman
-          </h1>
+          <div class="flex items-center gap-2.5">
+            <BrandMark :size="28" />
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                {{ portal?.school?.name }}
+              </p>
+              <h1 id="result-modal-title" class="font-serif text-xl font-medium text-ink">
+                Kabar Resmi Peserta
+              </h1>
+            </div>
+          </div>
           <button
             type="button"
             aria-label="Tutup hasil pengumuman"
-            class="rounded-xl p-1.5 text-navy-400 hover:bg-navy-50 hover:text-navy-900 text-xl leading-none"
+            class="rounded-xl p-1.5 text-ink-muted hover:bg-canvas hover:text-ink text-xl leading-none"
             @click="closeResultDialog"
           >
             &times;
           </button>
         </div>
 
-        <!-- Status Banner -->
+        <!-- Status Banner (WCAG AA locked semantic colors) -->
         <div
-          v-if="resultData.student.status === 'LULUS'"
-          class="flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3.5 text-white"
+          v-if="getStatusVariant(resultData.student.status) === 'positive'"
+          class="flex items-center gap-3 rounded-2xl border border-status-positive-border bg-status-positive-bg px-4 py-3.5 text-status-positive"
         >
           <CheckCircle2 class="h-7 w-7 shrink-0" />
           <div>
-            <p class="text-xs uppercase tracking-wider opacity-90">Status Kelulusan</p>
-            <p class="text-lg font-extrabold">SELAMAT! ANDA DINYATAKAN LULUS</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider">Hasil Resmi</p>
+            <p class="text-base font-extrabold sm:text-lg">{{ getStatusHeadline(resultData.student.status) }}</p>
           </div>
         </div>
         <div
-          v-else-if="resultData.student.status === 'DITUNDA'"
-          class="flex items-center gap-3 rounded-2xl bg-amber-500 px-4 py-3.5 text-white"
+          v-else-if="getStatusVariant(resultData.student.status) === 'pending'"
+          class="flex items-center gap-3 rounded-2xl border border-status-pending-border bg-status-pending-bg px-4 py-3.5 text-status-pending"
         >
           <AlertTriangle class="h-7 w-7 shrink-0" />
           <div>
-            <p class="text-xs uppercase tracking-wider opacity-90">Status Pengumuman</p>
-            <p class="text-lg font-extrabold">PENGUMUMAN DITUNDA</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider">Status Pengumuman</p>
+            <p class="text-base font-extrabold sm:text-lg">{{ getStatusHeadline(resultData.student.status) }}</p>
           </div>
         </div>
         <div
           v-else
-          class="flex items-center gap-3 rounded-2xl bg-red-600 px-4 py-3.5 text-white"
+          class="flex items-center gap-3 rounded-2xl border border-status-negative-border bg-status-negative-bg px-4 py-3.5 text-status-negative"
         >
           <XCircle class="h-7 w-7 shrink-0" />
           <div>
-            <p class="text-xs uppercase tracking-wider opacity-90">Status Kelulusan</p>
-            <p class="text-lg font-extrabold">MOHON MAAF, TIDAK LULUS</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider">Hasil Resmi</p>
+            <p class="text-base font-extrabold sm:text-lg">{{ getStatusHeadline(resultData.student.status) }}</p>
           </div>
         </div>
 
         <!-- Student Biodata -->
-        <div class="rounded-2xl border border-hairline bg-canvas/50 p-4 text-sm">
+        <div class="rounded-2xl border border-hairline bg-canvas p-4 text-sm">
           <dl class="grid grid-cols-3 gap-y-2">
-            <dt class="font-semibold text-navy-600">Nama Siswa</dt>
-            <dd class="col-span-2 font-bold text-navy-950">{{ resultData.student.name }}</dd>
+            <dt class="font-semibold text-ink-muted">Nama Peserta</dt>
+            <dd class="col-span-2 font-bold text-ink">{{ resultData.student.name }}</dd>
 
-            <dt class="font-semibold text-navy-600">NISN</dt>
-            <dd class="col-span-2 font-mono text-navy-900">{{ resultData.student.nisn }}</dd>
+            <dt class="font-semibold text-ink-muted">{{ primaryKeyLabel }}</dt>
+            <dd class="col-span-2 font-mono text-ink">{{ resultData.student.nisn }}</dd>
 
-            <dt class="font-semibold text-navy-600">Tanggal Lahir</dt>
-            <dd class="col-span-2 text-navy-900">{{ formatIndonesianBirthDate(resultData.student.birthDate) }}</dd>
+            <template v-if="resultData.student.birthDate">
+              <dt class="font-semibold text-ink-muted">Tanggal Lahir</dt>
+              <dd class="col-span-2 text-ink">{{ formatIndonesianBirthDate(resultData.student.birthDate) }}</dd>
+            </template>
 
             <template v-if="resultData.student.className">
-              <dt class="font-semibold text-navy-600">Kelas</dt>
-              <dd class="col-span-2 text-navy-900">{{ resultData.student.className }}</dd>
+              <dt class="font-semibold text-ink-muted">Kelas / Kelompok</dt>
+              <dd class="col-span-2 text-ink">{{ resultData.student.className }}</dd>
             </template>
 
             <template v-if="resultData.student.averageScore !== null">
-              <dt class="font-semibold text-navy-600">Rata-rata</dt>
-              <dd class="col-span-2 font-bold text-navy-950">{{ resultData.student.averageScore }}</dd>
+              <dt class="font-semibold text-ink-muted">Rata-rata</dt>
+              <dd class="col-span-2 font-bold text-ink tabular-nums">{{ resultData.student.averageScore }}</dd>
+            </template>
+
+            <template v-for="(val, key) in resultData.student.extraFields || {}" :key="key">
+              <dt class="font-semibold text-ink-muted">{{ key }}</dt>
+              <dd class="col-span-2 text-ink">{{ val }}</dd>
             </template>
           </dl>
         </div>
@@ -409,7 +484,7 @@ useHead({
         <!-- Grades Table if available -->
         <div v-if="resultData.student.grades.length > 0" class="max-h-48 overflow-y-auto rounded-2xl border border-hairline">
           <table class="w-full text-left text-xs">
-            <thead class="bg-canvas text-navy-600">
+            <thead class="bg-canvas text-ink-muted">
               <tr>
                 <th class="px-3.5 py-2 font-semibold">Mata Pelajaran</th>
                 <th class="px-3.5 py-2 text-right font-semibold">Nilai</th>
@@ -417,8 +492,8 @@ useHead({
             </thead>
             <tbody class="divide-y divide-hairline">
               <tr v-for="g in resultData.student.grades" :key="g.subject">
-                <td class="px-3.5 py-2 text-navy-900">{{ g.subject }}</td>
-                <td class="px-3.5 py-2 text-right font-mono font-semibold text-navy-950">{{ g.score }}</td>
+                <td class="px-3.5 py-2 text-ink">{{ g.subject }}</td>
+                <td class="px-3.5 py-2 text-right font-mono font-semibold text-ink tabular-nums">{{ g.score }}</td>
               </tr>
             </tbody>
           </table>
@@ -427,7 +502,7 @@ useHead({
         <!-- Custom / School Note -->
         <div
           v-if="resultData.student.customNote || resultData.graduationNote"
-          class="rounded-xl border border-navy-100 bg-navy-50/50 px-4 py-3 text-xs leading-relaxed text-navy-800"
+          class="rounded-xl border border-hairline bg-canvas px-4 py-3 text-xs leading-relaxed text-ink"
         >
           {{ resultData.student.customNote || resultData.graduationNote }}
         </div>
@@ -435,17 +510,17 @@ useHead({
         <!-- Actions -->
         <div class="flex flex-col gap-2.5 sm:flex-row">
           <NuxtLink
-            v-if="resultData.sklToken"
-            :to="`/skl/${resultData.sklToken}${previewToken ? `?preview=${previewToken}` : ''}`"
+            v-if="resultData.docToken || resultData.sklToken"
+            :to="`/skl/${resultData.docToken || resultData.sklToken}${previewToken ? `?preview=${previewToken}` : ''}`"
             target="_blank"
-            class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-800 transition"
+            class="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover transition"
           >
             <FileDown class="h-4 w-4" />
-            <span>Cetak / Unduh PDF SKL Resmi</span>
+            <span>Cetak / Unduh Dokumen Resmi (PDF)</span>
           </NuxtLink>
           <button
             type="button"
-            class="rounded-xl border border-hairline px-5 py-3 text-sm font-semibold text-navy-700 hover:bg-navy-50"
+            class="min-h-[48px] rounded-xl border border-hairline px-5 py-3 text-sm font-semibold text-ink hover:bg-canvas"
             @click="closeResultDialog"
           >
             Tutup
