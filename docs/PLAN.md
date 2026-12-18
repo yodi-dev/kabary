@@ -97,9 +97,9 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Selaraskan halaman verifikasi `/verify/[token]` agar terbaca jelas di mobile dan desktop
 - [x] Uji cetak PDF A4 di browser serta jalankan `npm test` untuk validasi token & QR, lalu _commit_
 
-#### Slice 5 — Landing Page, Halaman Statis, Kwitansi SPJ BOS & Deploy
+#### Slice 5 — Landing Page, Halaman Statis, Kwitansi SPJ BOS & Deploy `[SIAP DEPLOY]`
 
-- [ ] Selaraskan tampilan landing page `/` (Hero editorial, mockup SKL bersegel, alur 3 langkah, simulasi demo, harga Starter vs Pro Rp 299K + Add-on)
-- [ ] Tambahkan halaman `/privacy` dan `/terms`, serta fitur **Kwitansi SPJ BOS** untuk akun Pro
-- [ ] Jalankan verifikasi akhir: `npm test` dan `npm run build` (preset `cloudflare-pages`) tanpa error
+- [x] Selaraskan tampilan landing page `/` (Hero editorial, mockup SKL bersegel, alur 3 langkah, simulasi demo, harga Starter vs Pro Rp 299K + Add-on)
+- [x] Tambahkan halaman `/privacy` dan `/terms`, serta fitur **Kwitansi SPJ BOS** untuk akun Pro
+- [x] Jalankan verifikasi akhir: `npm test` dan `npm run build` (preset `cloudflare-pages`) tanpa error
 - [ ] Migrasi D1 remote (`npm run db:migrate:remote`), _deploy_ ke Cloudflare Pages + D1 + R2 (`kabary.awanbeo.my.id`), lalu perbarui katalog `awans-port`

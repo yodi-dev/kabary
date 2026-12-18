@@ -189,14 +189,24 @@ async function handleLogout() {
           </div>
         </div>
 
-        <button
-          type="button"
-          class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-soft px-4 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition"
-          @click="openRedeemDialog"
-        >
-          <KeyRound class="h-4 w-4" />
-          <span>{{ isPro ? 'Aktivasi Kode Add-on' : 'Aktivasi Kode Lisensi Pro' }}</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink
+            v-if="isPro"
+            to="/dashboard/receipt"
+            target="_blank"
+            class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-hairline bg-canvas px-4 py-2 text-xs font-semibold text-ink hover:bg-primary-soft transition"
+          >
+            <span>Kwitansi SPJ BOS</span>
+          </NuxtLink>
+          <button
+            type="button"
+            class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-soft px-4 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition"
+            @click="openRedeemDialog"
+          >
+            <KeyRound class="h-4 w-4" />
+            <span>{{ isPro ? 'Aktivasi Kode Add-on' : 'Aktivasi Kode Lisensi Pro' }}</span>
+          </button>
+        </div>
       </div>
 
       <!-- Stats -->
