@@ -1,28 +1,51 @@
 <script setup lang="ts">
-import { KeyRound, Copy, Check, RefreshCw } from 'lucide-vue-next'
+import { KeyRound, Copy, Check, RefreshCw, ShieldCheck, Link2 } from 'lucide-vue-next'
 
 const adminSecret = ref('')
 const authenticated = ref(false)
 const loading = ref(false)
 const errorMsg = ref('')
 
+const schools = ref<any[]>([])
 const events = ref<any[]>([])
 const licenses = ref<any[]>([])
 
+const scope = ref<'PRO_ACCOUNT' | 'ADDON_PRESTIGE' | 'ADDON_WHITELABEL'>('PRO_ACCOUNT')
 const note = ref('')
 const count = ref(1)
 const generatedCodes = ref<string[]>([])
-const copiedCode = ref('')
+const copiedValue = ref('')
+
+const resetLinkResult = ref<{ resetUrl: string; expiresAt: string; schoolName: string; schoolEmail: string } | null>(
+  null
+)
+const resetLoadingId = ref('')
+
+function parseAddons(raw: string | null) {
+  if (!raw) return {}
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return {}
+  }
+}
+
+function scopeLabel(val: string | null) {
+  if (val === 'ADDON_PRESTIGE') return 'Add-on Prestige'
+  if (val === 'ADDON_WHITELABEL') return 'Add-on White-Label'
+  return 'Pro Sekolah'
+}
 
 async function fetchOverview() {
   errorMsg.value = ''
   loading.value = true
   try {
-    const res = await $fetch<{ events: any[]; licenses: any[] }>('/api/admin/overview', {
+    const res = await $fetch<{ schools: any[]; events: any[]; licenses: any[] }>('/api/admin/overview', {
       headers: { 'x-admin-secret': adminSecret.value }
     })
-    events.value = res.events
-    licenses.value = res.licenses
+    schools.value = res.schools || []
+    events.value = res.events || []
+    licenses.value = res.licenses || []
     authenticated.value = true
   } catch (err: any) {
     errorMsg.value = err?.data?.statusMessage || 'Secret admin tidak valid.'
@@ -33,12 +56,14 @@ async function fetchOverview() {
 }
 
 async function generateLicense() {
+  errorMsg.value = ''
   loading.value = true
   try {
     const res = await $fetch<{ codes: string[] }>('/api/admin/licenses', {
       method: 'POST',
       headers: { 'x-admin-secret': adminSecret.value },
       body: {
+        scope: scope.value,
         count: count.value,
         note: note.value
       }
@@ -53,47 +78,76 @@ async function generateLicense() {
   }
 }
 
-async function copyCode(code: string) {
-  await navigator.clipboard.writeText(code)
-  copiedCode.value = code
+async function createResetLink(schoolId: string) {
+  errorMsg.value = ''
+  resetLoadingId.value = schoolId
+  try {
+    const res = await $fetch<{ resetUrl: string; expiresAt: string; schoolName: string; schoolEmail: string }>(
+      '/api/admin/reset-link',
+      {
+        method: 'POST',
+        headers: { 'x-admin-secret': adminSecret.value },
+        body: { schoolId }
+      }
+    )
+    resetLinkResult.value = res
+  } catch (err: any) {
+    errorMsg.value = err?.data?.statusMessage || 'Gagal membuat tautan reset sandi.'
+  } finally {
+    resetLoadingId.value = ''
+  }
+}
+
+async function copyText(val: string) {
+  await navigator.clipboard.writeText(val)
+  copiedValue.value = val
   setTimeout(() => {
-    copiedCode.value = ''
+    copiedValue.value = ''
   }, 2000)
 }
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas px-4 py-10 text-navy-900">
-    <div class="mx-auto max-w-5xl">
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <h1 class="font-serif text-2xl font-medium text-navy-950">Admin Lisensi Kabary (Awanbeo)</h1>
-          <p class="text-sm text-navy-600">Generate kode aktivasi Pro setelah menerima pembayaran QRIS sekolah.</p>
+  <div class="min-h-screen bg-canvas px-4 py-10 text-ink">
+    <div class="mx-auto max-w-6xl">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div class="flex items-center gap-3">
+          <BrandMark :size="36" />
+          <div>
+            <h1 class="font-serif text-2xl font-medium text-ink">Admin Lisensi &amp; Pemulihan Kabary</h1>
+            <p class="text-sm text-ink-muted">
+              Terbitkan kode aktivasi Pro Sekolah / Add-on serta tautan reset sandi sekali pakai (30 menit).
+            </p>
+          </div>
         </div>
-        <NuxtLink to="/" class="text-sm font-semibold text-navy-700 hover:underline">Beranda</NuxtLink>
+        <NuxtLink to="/" class="text-sm font-semibold text-primary hover:underline">Kembali ke Beranda</NuxtLink>
       </div>
 
       <!-- Secret Gate -->
-      <div v-if="!authenticated" class="mx-auto max-w-md rounded-2xl border border-hairline bg-white p-6 shadow-sm">
-        <div v-if="errorMsg" role="alert" class="mb-4 rounded-xl bg-red-50 p-3 text-xs text-red-700">
+      <div v-if="!authenticated" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+        <div
+          v-if="errorMsg"
+          role="alert"
+          class="mb-4 rounded-xl border border-status-negative-border bg-status-negative-bg p-3 text-xs text-status-negative"
+        >
           {{ errorMsg }}
         </div>
         <form class="space-y-4" @submit.prevent="fetchOverview">
           <div>
-            <label for="admin-secret" class="block text-sm font-semibold text-navy-800">Admin Secret</label>
+            <label for="admin-secret" class="block text-sm font-semibold text-ink">Admin Secret</label>
             <input
               id="admin-secret"
               v-model="adminSecret"
               type="password"
               required
               placeholder="Masukkan NUXT_ADMIN_SECRET"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-navy-200 px-3.5 py-2 text-base"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2 text-base text-ink focus:border-primary focus:outline-none"
             />
           </div>
           <button
             type="submit"
             :disabled="loading"
-            class="w-full min-h-[48px] rounded-xl bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-800"
+            class="w-full min-h-[48px] rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
           >
             {{ loading ? 'Memeriksa...' : 'Buka Panel Admin' }}
           </button>
@@ -102,100 +156,222 @@ async function copyCode(code: string) {
 
       <!-- Authenticated Panel -->
       <div v-else class="space-y-8">
+        <div
+          v-if="errorMsg"
+          role="alert"
+          class="rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
+        >
+          {{ errorMsg }}
+        </div>
+
         <!-- Generator Card -->
-        <div class="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-navy-950">
-            <KeyRound class="h-5 w-5 text-navy-700" />
-            <span>Buat Kode Lisensi Pro Baru</span>
+        <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
+            <KeyRound class="h-5 w-5 text-primary" />
+            <span>Buat Kode Lisensi Baru</span>
           </h2>
 
-          <form class="mt-4 grid gap-3 sm:grid-cols-4" @submit.prevent="generateLicense">
+          <form class="mt-4 grid gap-3 sm:grid-cols-6" @submit.prevent="generateLicense">
             <div class="sm:col-span-2">
-              <label for="lic-note" class="block text-xs font-semibold text-navy-700">Catatan Sekolah / Pembayaran</label>
+              <label for="lic-scope" class="block text-xs font-semibold text-ink">Scope Lisensi</label>
+              <select
+                id="lic-scope"
+                v-model="scope"
+                class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              >
+                <option value="PRO_ACCOUNT">Pro Sekolah (Rp 299K Permanen)</option>
+                <option value="ADDON_PRESTIGE">Add-on Prestige</option>
+                <option value="ADDON_WHITELABEL">Add-on White-Label</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="lic-note" class="block text-xs font-semibold text-ink">Catatan Sekolah / Pembayaran</label>
               <input
                 id="lic-note"
                 v-model="note"
                 type="text"
                 placeholder="Contoh: SDN 206 Simpang Nibung - QRIS"
-                class="mt-1 block w-full min-h-[44px] rounded-xl border border-navy-200 px-3 text-sm"
+                class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
               />
             </div>
             <div>
-              <label for="lic-count" class="block text-xs font-semibold text-navy-700">Jumlah Kode</label>
+              <label for="lic-count" class="block text-xs font-semibold text-ink">Jumlah</label>
               <input
                 id="lic-count"
                 v-model.number="count"
                 type="number"
                 min="1"
                 max="20"
-                class="mt-1 block w-full min-h-[44px] rounded-xl border border-navy-200 px-3 text-sm"
+                class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
               />
             </div>
             <div class="flex items-end">
               <button
                 type="submit"
                 :disabled="loading"
-                class="w-full min-h-[44px] rounded-xl bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-800"
+                class="w-full min-h-[48px] rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
               >
                 Generate Kode
               </button>
             </div>
           </form>
 
-          <div v-if="generatedCodes.length" class="mt-4 rounded-xl bg-emerald-50 p-4">
-            <p class="text-xs font-bold text-emerald-800 mb-2">Kode Siap Kirim ke Operator Sekolah:</p>
+          <div v-if="generatedCodes.length" class="mt-4 rounded-xl border border-status-positive-border bg-status-positive-bg p-4">
+            <p class="text-xs font-bold text-status-positive mb-2">Kode Siap Kirim ke Operator Sekolah:</p>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="c in generatedCodes"
                 :key="c"
                 type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-mono text-sm font-bold text-navy-950"
-                @click="copyCode(c)"
+                class="inline-flex items-center gap-2 rounded-lg border border-status-positive-border bg-surface px-3 py-1.5 font-mono text-sm font-bold text-ink"
+                @click="copyText(c)"
               >
                 <span>{{ c }}</span>
-                <Check v-if="copiedCode === c" class="h-4 w-4 text-emerald-600" />
-                <Copy v-else class="h-4 w-4 text-navy-400" />
+                <Check v-if="copiedValue === c" class="h-4 w-4 text-status-positive" />
+                <Copy v-else class="h-4 w-4 text-ink-muted" />
               </button>
             </div>
           </div>
         </div>
 
-        <!-- License History -->
-        <div class="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
+        <!-- One-Time Reset Link Result -->
+        <div
+          v-if="resetLinkResult"
+          class="rounded-2xl border border-status-pending-border bg-status-pending-bg p-5 shadow-sm"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-accent">Tautan Reset Sandi Sekali Pakai (30 Menit)</p>
+              <p class="mt-1 text-sm font-semibold text-ink">
+                {{ resetLinkResult.schoolName }} ({{ resetLinkResult.schoolEmail }})
+              </p>
+              <p class="mt-0.5 text-xs text-ink-muted">Berlaku hingga: {{ resetLinkResult.expiresAt }}</p>
+            </div>
+            <button
+              type="button"
+              class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-hover transition"
+              @click="copyText(resetLinkResult.resetUrl)"
+            >
+              <Check v-if="copiedValue === resetLinkResult.resetUrl" class="h-4 w-4" />
+              <Copy v-else class="h-4 w-4" />
+              <span>{{ copiedValue === resetLinkResult.resetUrl ? 'Tautan Tersalin' : 'Salin Tautan Reset' }}</span>
+            </button>
+          </div>
+          <p class="mt-3 break-all rounded-lg border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink">
+            {{ resetLinkResult.resetUrl }}
+          </p>
+        </div>
+
+        <!-- Schools & Manual Password Reset -->
+        <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold text-navy-950">Riwayat Kode Lisensi ({{ licenses.length }})</h2>
-            <button type="button" class="text-xs font-semibold text-navy-600 hover:text-navy-900 inline-flex items-center gap-1" @click="fetchOverview">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
+              <ShieldCheck class="h-5 w-5 text-primary" />
+              <span>Akun Sekolah &amp; Reset Sandi Manual ({{ schools.length }})</span>
+            </h2>
+            <button
+              type="button"
+              class="text-xs font-semibold text-secondary hover:text-primary inline-flex items-center gap-1"
+              @click="fetchOverview"
+            >
               <RefreshCw class="h-3.5 w-3.5" />
               Refresh
             </button>
           </div>
+          <div tabindex="0" role="region" aria-label="Tabel akun sekolah terdaftar" class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-hairline text-ink-muted">
+                <tr>
+                  <th class="py-2 pr-4">Instansi</th>
+                  <th class="py-2 pr-4">Paket &amp; Add-on</th>
+                  <th class="py-2 pr-4">Event</th>
+                  <th class="py-2">Pemulihan Sandi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline">
+                <tr v-for="sch in schools" :key="sch.id">
+                  <td class="py-2.5 pr-4">
+                    <p class="font-bold text-ink">{{ sch.name }}</p>
+                    <p class="text-ink-muted">{{ sch.email }} · {{ sch.org_type || 'SEKOLAH' }} ({{ sch.jenjang }})</p>
+                  </td>
+                  <td class="py-2.5 pr-4">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        :class="sch.plan === 'PRO' ? 'bg-primary text-white' : 'bg-canvas text-ink-muted border border-hairline'"
+                        class="rounded-full px-2.5 py-0.5 font-bold"
+                      >
+                        {{ sch.plan === 'PRO' ? 'PRO SEKOLAH' : 'STARTER' }}
+                      </span>
+                      <span
+                        v-if="parseAddons(sch.addons_json).prestige"
+                        class="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent"
+                      >
+                        Prestige
+                      </span>
+                      <span
+                        v-if="parseAddons(sch.addons_json).whitelabel"
+                        class="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary"
+                      >
+                        White-Label
+                      </span>
+                    </div>
+                  </td>
+                  <td class="py-2.5 pr-4 font-mono tabular-nums">{{ sch.event_count || 0 }}</td>
+                  <td class="py-2.5">
+                    <button
+                      type="button"
+                      :disabled="resetLoadingId === sch.id"
+                      class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 font-semibold text-primary hover:bg-primary-soft disabled:opacity-60 transition"
+                      @click="createResetLink(sch.id)"
+                    >
+                      <Link2 class="h-3.5 w-3.5" />
+                      <span>{{ resetLoadingId === sch.id ? 'Membuat...' : 'Buat Tautan Reset (30 mnt)' }}</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- License History -->
+        <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+          <h2 class="text-lg font-bold text-ink mb-4">Riwayat Kode Lisensi ({{ licenses.length }})</h2>
           <div tabindex="0" role="region" aria-label="Tabel riwayat kode lisensi" class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="border-b border-hairline text-navy-500">
+              <thead class="border-b border-hairline text-ink-muted">
                 <tr>
                   <th class="py-2 pr-4">Kode</th>
+                  <th class="py-2 pr-4">Scope</th>
                   <th class="py-2 pr-4">Catatan</th>
                   <th class="py-2 pr-4">Status</th>
-                  <th class="py-2">Event Teraktivasi</th>
+                  <th class="py-2">Sekolah / Event Teraktivasi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-hairline">
                 <tr v-for="lic in licenses" :key="lic.code">
                   <td class="py-2.5 pr-4 font-mono font-bold">
-                    <button type="button" class="hover:underline" @click="copyCode(lic.code)">
+                    <button type="button" class="hover:text-primary hover:underline" @click="copyText(lic.code)">
                       {{ lic.code }}
                     </button>
                   </td>
-                  <td class="py-2.5 pr-4 text-navy-700">{{ lic.note || '-' }}</td>
+                  <td class="py-2.5 pr-4">
+                    <span class="rounded-full bg-canvas border border-hairline px-2 py-0.5 font-semibold text-ink">
+                      {{ scopeLabel(lic.scope) }}
+                    </span>
+                  </td>
+                  <td class="py-2.5 pr-4 text-ink-muted">{{ lic.note || '-' }}</td>
                   <td class="py-2.5 pr-4">
                     <span
-                      :class="lic.used_count >= lic.max_uses ? 'bg-stone-100 text-stone-600' : 'bg-emerald-50 text-emerald-700'"
-                      class="rounded-full px-2 py-0.5 font-semibold"
+                      :class="lic.used_count >= lic.max_uses ? 'bg-canvas text-ink-muted' : 'bg-status-positive-bg text-status-positive'"
+                      class="rounded-full px-2 py-0.5 font-semibold tabular-nums"
                     >
                       {{ lic.used_count }}/{{ lic.max_uses }} Terpakai
                     </span>
                   </td>
-                  <td class="py-2.5 font-mono text-navy-600">{{ lic.redeemed_slug || '-' }}</td>
+                  <td class="py-2.5 font-mono text-ink-muted">
+                    {{ lic.redeemed_school_name || lic.redeemed_slug || '-' }}
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -203,39 +379,39 @@ async function copyCode(code: string) {
         </div>
 
         <!-- Registered Events -->
-        <div class="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
-          <h2 class="text-lg font-bold text-navy-950 mb-4">Sekolah &amp; Event Terdaftar ({{ events.length }})</h2>
+        <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+          <h2 class="text-lg font-bold text-ink mb-4">Event Terdaftar ({{ events.length }})</h2>
           <div tabindex="0" role="region" aria-label="Tabel event sekolah" class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-              <thead class="border-b border-hairline text-navy-500">
+              <thead class="border-b border-hairline text-ink-muted">
                 <tr>
                   <th class="py-2 pr-4">Sekolah</th>
                   <th class="py-2 pr-4">Event &amp; Slug</th>
                   <th class="py-2 pr-4">Paket</th>
-                  <th class="py-2">Siswa</th>
+                  <th class="py-2">Peserta</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-hairline">
                 <tr v-for="ev in events" :key="ev.id">
                   <td class="py-2.5 pr-4">
-                    <p class="font-bold text-navy-900">{{ ev.school_name }}</p>
-                    <p class="text-navy-500">{{ ev.school_email }}</p>
+                    <p class="font-bold text-ink">{{ ev.school_name }}</p>
+                    <p class="text-ink-muted">{{ ev.school_email }}</p>
                   </td>
                   <td class="py-2.5 pr-4">
-                    <p class="font-semibold">{{ ev.title }}</p>
-                    <NuxtLink :to="`/s/${ev.slug}`" target="_blank" class="font-mono text-navy-600 hover:underline">
+                    <p class="font-semibold text-ink">{{ ev.title }}</p>
+                    <NuxtLink :to="`/s/${ev.slug}`" target="_blank" class="font-mono text-secondary hover:underline">
                       /s/{{ ev.slug }}
                     </NuxtLink>
                   </td>
                   <td class="py-2.5 pr-4">
                     <span
-                      :class="ev.plan === 'PRO' ? 'bg-navy-900 text-white' : 'bg-navy-100 text-navy-800'"
+                      :class="(ev.school_plan === 'PRO' || ev.plan === 'PRO') ? 'bg-primary text-white' : 'bg-canvas border border-hairline text-ink-muted'"
                       class="rounded-full px-2 py-0.5 font-bold"
                     >
-                      {{ ev.plan }}
+                      {{ (ev.school_plan === 'PRO' || ev.plan === 'PRO') ? 'PRO' : 'STARTER' }}
                     </span>
                   </td>
-                  <td class="py-2.5 font-mono">{{ ev.student_count }}</td>
+                  <td class="py-2.5 font-mono tabular-nums">{{ ev.student_count }}</td>
                 </tr>
               </tbody>
             </table>

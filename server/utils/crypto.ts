@@ -176,6 +176,7 @@ export function clearSessionCookie(event: H3Event) {
 export interface AuthSchool {
   id: string
   name: string
+  org_type: string
   npsn: string | null
   jenjang: string
   kabupaten: string | null
@@ -188,6 +189,11 @@ export interface AuthSchool {
   logo_url: string | null
   signature_url: string | null
   email: string
+  plan: string
+  pro_activated_at: string | null
+  pro_receipt_number: string | null
+  addons_json: string
+  custom_domain: string | null
   created_at: string
 }
 
@@ -202,9 +208,10 @@ export async function getAuthSchool(event: H3Event): Promise<AuthSchool | null> 
   const db = await getDb(event)
   const school = await db
     .prepare(
-      `SELECT id, name, npsn, jenjang, kabupaten, provinsi, address,
+      `SELECT id, name, org_type, npsn, jenjang, kabupaten, provinsi, address,
               kop_header_1, kop_header_2, principal_name, principal_nip,
-              logo_url, signature_url, email, created_at
+              logo_url, signature_url, email, plan, pro_activated_at,
+              pro_receipt_number, addons_json, custom_domain, created_at
        FROM schools WHERE id = ?`
     )
     .bind(payload.schoolId)
@@ -244,5 +251,15 @@ export function generateRandomCode(prefix = 'KABARY-PRO'): string {
 
 export function generateVerifyToken(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  return toBase64Url(bytes)
+}
+
+export async function hashTokenSha256(rawToken: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', encoder.encode(rawToken))
+  return toHex(new Uint8Array(digest))
+}
+
+export function generateResetToken(): string {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32))
   return toBase64Url(bytes)
 }

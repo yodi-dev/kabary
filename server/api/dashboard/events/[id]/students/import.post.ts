@@ -1,6 +1,7 @@
 import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
 import { generateId, generateVerifyToken, requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
+import { isAccountPro } from '~/server/utils/license'
 import {
   normalizeBirthDate,
   normalizeGraduationStatus,
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
   const school = await requireAuthSchool(event)
   const eventId = getRouterParam(event, 'id') || ''
   const config = useRuntimeConfig(event)
-  const freeLimit = Number(config.public.freeStudentLimit || 40)
+  const freeLimit = Number(config.public.freeStudentLimit || 50)
 
   const db = await getDb(event)
   const evt = await db
@@ -80,7 +81,7 @@ export default defineEventHandler(async (event) => {
   const cleanList = Array.from(cleanMap.values())
 
   // Enforce Freemium quota
-  if (evt.plan !== 'PRO') {
+  if (!isAccountPro(school.plan, evt.plan)) {
     if (mode === 'replace') {
       if (cleanList.length > freeLimit) {
         throw createError({

@@ -28,31 +28,37 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas flex flex-col justify-center px-4 py-10">
+  <div class="min-h-screen bg-canvas flex flex-col justify-center px-4 py-10 text-ink">
     <div class="mx-auto w-full max-w-md">
-      <NuxtLink to="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-navy-600 hover:text-navy-900 mb-6">
+      <NuxtLink to="/" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-primary mb-6">
         <ArrowLeft class="h-4 w-4" />
         <span>Kembali ke Beranda</span>
       </NuxtLink>
 
-      <div class="rounded-2xl border border-hairline bg-white p-6 sm:p-8 shadow-sm">
-        <h1 class="font-serif text-2xl font-medium text-navy-950">Masuk Operator Sekolah</h1>
-        <p class="mt-1.5 text-sm text-navy-600">
-          Kelola data siswa, jadwal rilis, kop surat SKL, dan statistik pembukaan.
+      <div class="rounded-2xl border border-hairline bg-surface p-6 sm:p-8 shadow-sm">
+        <div class="mb-5 flex items-center gap-3">
+          <BrandMark :size="36" />
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-secondary">Kabary by Awanbeo</p>
+            <h1 class="font-serif text-2xl font-medium text-ink">Masuk Operator Sekolah</h1>
+          </div>
+        </div>
+        <p class="text-sm text-ink-muted">
+          Kelola data peserta, jadwal rilis, kop surat dokumen resmi, dan statistik pembukaan.
         </p>
 
         <div
           v-if="errorMsg"
           role="alert"
           aria-live="polite"
-          class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          class="mt-4 rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
         >
           {{ errorMsg }}
         </div>
 
         <form class="mt-6 space-y-4" @submit.prevent="handleLogin">
           <div>
-            <label for="login-email" class="block text-sm font-semibold text-navy-800">Email Sekolah</label>
+            <label for="login-email" class="block text-sm font-semibold text-ink">Email Sekolah</label>
             <input
               id="login-email"
               v-model="email"
@@ -64,12 +70,18 @@ async function handleLogin() {
               spellcheck="false"
               required
               placeholder="operator@sekolah.sch.id"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-navy-200 px-3.5 py-2.5 text-base text-navy-900 focus:border-navy-600 focus:outline-none"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-base text-ink focus:border-primary focus:outline-none"
+              @input="errorMsg = ''"
             />
           </div>
 
           <div>
-            <label for="login-password" class="block text-sm font-semibold text-navy-800">Kata Sandi</label>
+            <div class="flex items-center justify-between">
+              <label for="login-password" class="block text-sm font-semibold text-ink">Kata Sandi</label>
+              <NuxtLink to="/forgot-password" class="text-xs font-semibold text-secondary hover:text-primary hover:underline">
+                Lupa kata sandi?
+              </NuxtLink>
+            </div>
             <div class="relative mt-1.5">
               <input
                 id="login-password"
@@ -79,13 +91,14 @@ async function handleLogin() {
                 autocomplete="current-password"
                 required
                 placeholder="Masukkan kata sandi"
-                class="block w-full min-h-[48px] rounded-xl border border-navy-200 px-3.5 py-2.5 pr-12 text-base text-navy-900 focus:border-navy-600 focus:outline-none"
+                class="block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2.5 pr-12 text-base text-ink focus:border-primary focus:outline-none"
+                @input="errorMsg = ''"
               />
               <button
                 type="button"
                 :aria-pressed="showPassword"
                 :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-navy-500 hover:bg-navy-50"
+                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-ink-muted hover:bg-canvas"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-5 w-5" />
@@ -97,15 +110,15 @@ async function handleLogin() {
           <button
             type="submit"
             :disabled="loading"
-            class="mt-2 w-full min-h-[48px] rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-800 disabled:opacity-60 transition"
+            class="mt-2 w-full min-h-[48px] rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
           >
             {{ loading ? 'Memverifikasi...' : 'Masuk Dashboard' }}
           </button>
         </form>
 
-        <p class="mt-6 text-center text-sm text-navy-600">
+        <p class="mt-6 text-center text-sm text-ink-muted">
           Belum mendaftarkan sekolah?
-          <NuxtLink to="/register" class="font-semibold text-navy-900 hover:underline">Daftar Gratis</NuxtLink>
+          <NuxtLink to="/register" class="font-semibold text-primary hover:underline">Daftar Gratis</NuxtLink>
         </p>
       </div>
     </div>

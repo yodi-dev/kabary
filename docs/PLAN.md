@@ -67,12 +67,12 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Terapkan token desain _Civic Teal Ink & Brass Seal_ (`#0F4C5C`, `#1D6F72`, `#B45309`, `#F7F5F0`, `#FFFFFF`, `#E2DDD4`), tipografi (`Newsreader`, `Plus Jakarta Sans`, `JetBrains Mono`), dan SVG Brand Mark di `tailwind.config.js` serta `assets/css/main.css`
 - [x] Jalankan migrasi lokal (`npm run db:migrate:local`), pastikan `npm run dev` dan `npm test` tetap hijau, lalu _commit_
 
-#### Slice 1 — Lisensi Akun, Auth & Reset Sandi Hybrid
+#### Slice 1 — Lisensi Akun, Auth & Reset Sandi Hybrid `[SELESAI]`
 
-- [ ] Terapkan logika paket **Starter** (maks. 1 event aktif, 50 peserta) vs **Pro Sekolah** (Rp 299.000 sekali bayar) dan `addons_json` pada backend & dashboard
-- [ ] Bangun API & alur reset sandi hybrid memakai tabel `password_resets` (HTTPS API Resend/Brevo + fallback _one-time reset link_ 30 menit di `/admin`)
-- [ ] Implementasikan halaman `/forgot-password` serta sesuaikan tampilan `/login`, `/register`, dan `/admin` dengan desain sistem baru
-- [ ] Tambah/perbarui test lisensi & reset sandi di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
+- [x] Terapkan logika paket **Starter** (maks. 1 event aktif, 50 peserta) vs **Pro Sekolah** (Rp 299.000 sekali bayar) dan `addons_json` pada backend & dashboard
+- [x] Bangun API & alur reset sandi hybrid memakai tabel `password_resets` (HTTPS API Resend/Brevo + fallback _one-time reset link_ 30 menit di `/admin`)
+- [x] Implementasikan halaman `/forgot-password` serta sesuaikan tampilan `/login`, `/register`, dan `/admin` dengan desain sistem baru
+- [x] Tambah/perbarui test lisensi & reset sandi di `tests/kabary.test.ts`, jalankan `npm test`, lalu _commit_
 
 #### Slice 2 — Manajemen Multi-Event & Kunci Cek Fleksibel (`/dashboard`)
 

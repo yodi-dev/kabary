@@ -1,9 +1,13 @@
 import { defineEventHandler } from 'h3'
 import { requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
+import { parseAddonsJson } from '~/server/utils/license'
 
 export default defineEventHandler(async (event) => {
   const school = await requireAuthSchool(event)
+  const config = useRuntimeConfig(event)
+  const freeActiveEventLimit = Number(config.public.freeActiveEventLimit || 1)
+  const freeStudentLimit = Number(config.public.freeStudentLimit || 50)
   const db = await getDb(event)
 
   const { results } = await db
@@ -19,7 +23,19 @@ export default defineEventHandler(async (event) => {
        ORDER BY e.created_at DESC`
     )
     .bind(school.id)
-    .all()
+    .all<{ status?: string }>()
 
-  return { events: results }
+  const activeCount = results.filter((e) => e.status !== 'ARCHIVED').length
+  const isPro = school.plan === 'PRO'
+
+  return {
+    events: results,
+    quota: {
+      plan: school.plan || 'FREE',
+      addons: parseAddonsJson(school.addons_json),
+      activeCount,
+      maxActive: isPro ? null : freeActiveEventLimit,
+      maxStudentsPerEvent: isPro ? null : freeStudentLimit
+    }
+  }
 })

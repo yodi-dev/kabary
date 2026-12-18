@@ -18,12 +18,16 @@ export default defineNuxtConfig({
   runtimeConfig: {
     sessionSecret: process.env.NUXT_SESSION_SECRET || 'kabary-dev-session-secret-change-in-production-32ch',
     adminSecret: process.env.NUXT_ADMIN_SECRET || 'awanbeo-superadmin-changeme',
+    resendApiKey: process.env.NUXT_RESEND_API_KEY || '',
+    brevoApiKey: process.env.NUXT_BREVO_API_KEY || '',
+    mailFrom: process.env.NUXT_MAIL_FROM || 'Kabary by Awanbeo <noreply@kabary.awanbeo.my.id>',
     public: {
       appUrl: process.env.NUXT_PUBLIC_APP_URL || 'https://kabary.awanbeo.my.id',
       adminWa: process.env.NUXT_PUBLIC_ADMIN_WA || '6281234567890',
-      qrisInfo: process.env.NUXT_PUBLIC_QRIS_INFO || 'Transfer / QRIS Awanbeo — Rp 149.000 per Event Pro',
-      proPrice: 149000,
-      freeStudentLimit: 40
+      qrisInfo: process.env.NUXT_PUBLIC_QRIS_INFO || 'Transfer / QRIS Awanbeo — Rp 299.000 Sekali Bayar (Pro Sekolah Permanen)',
+      proPrice: 299000,
+      freeStudentLimit: 50,
+      freeActiveEventLimit: 1
     }
   },
 

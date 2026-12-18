@@ -12,6 +12,7 @@ import { slugifySchoolText } from '~/utils/studentImport'
 export default defineEventHandler(async (event) => {
   const body = await readBody<{
     schoolName?: string
+    orgType?: string
     jenjang?: string
     npsn?: string
     kabupaten?: string
@@ -20,6 +21,9 @@ export default defineEventHandler(async (event) => {
   }>(event)
 
   const schoolName = body?.schoolName?.trim() || ''
+  const allowedOrgTypes = ['SEKOLAH', 'MADRASAH', 'LEMBAGA', 'INSTANSI']
+  const rawOrgType = (body?.orgType?.trim() || 'SEKOLAH').toUpperCase()
+  const orgType = allowedOrgTypes.includes(rawOrgType) ? rawOrgType : 'SEKOLAH'
   const jenjang = (body?.jenjang?.trim() || 'SD').toUpperCase()
   const npsn = body?.npsn?.trim() || null
   const kabupaten = body?.kabupaten?.trim() || null
@@ -54,12 +58,13 @@ export default defineEventHandler(async (event) => {
   await db
     .prepare(
       `INSERT INTO schools (
-        id, name, npsn, jenjang, kabupaten, logo_url, email, password_hash, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        id, name, org_type, npsn, jenjang, kabupaten, logo_url, email, password_hash, plan, addons_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'FREE', '{}', ?)`
     )
     .bind(
       schoolId,
       schoolName,
+      orgType,
       npsn,
       jenjang,
       kabupaten,
@@ -95,7 +100,7 @@ export default defineEventHandler(async (event) => {
       '2025/2026',
       defaultAnnouncement,
       'WIB',
-      'navy',
+      'teal',
       'PUBLISHED',
       'FREE',
       previewToken,
@@ -113,8 +118,10 @@ export default defineEventHandler(async (event) => {
     school: {
       id: schoolId,
       name: schoolName,
+      org_type: orgType,
       jenjang,
-      email
+      email,
+      plan: 'FREE'
     },
     starterEventId: eventId
   }

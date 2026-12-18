@@ -31,6 +31,23 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = await getDb(event)
+  const config = useRuntimeConfig(event)
+  const freeActiveEventLimit = Number(config.public.freeActiveEventLimit || 1)
+
+  if (school.plan !== 'PRO') {
+    const activeRow = await db
+      .prepare(`SELECT COUNT(*) AS cnt FROM events WHERE school_id = ? AND status != 'ARCHIVED'`)
+      .bind(school.id)
+      .first<{ cnt: number }>()
+
+    if ((activeRow?.cnt ?? 0) >= freeActiveEventLimit) {
+      throw createError({
+        statusCode: 402,
+        statusMessage: `Paket Starter dibatasi maksimal ${freeActiveEventLimit} event aktif. Arsipkan event lama atau upgrade ke Pro Sekolah (Rp 299.000 sekali bayar).`
+      })
+    }
+  }
+
   const slugConflict = await db
     .prepare('SELECT id FROM events WHERE slug = ?')
     .bind(slug)
@@ -48,13 +65,15 @@ export default defineEventHandler(async (event) => {
   const previewToken = generateVerifyToken()
   const nowIso = new Date().toISOString()
 
+  const eventPlan = school.plan === 'PRO' ? 'PRO' : 'FREE'
+
   await db
     .prepare(
       `INSERT INTO events (
         id, school_id, slug, title, event_type, academic_year,
         announcement_at, timezone, theme_color, status, plan,
         preview_token, welcome_note, graduation_note, is_demo, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'navy', 'PUBLISHED', 'FREE', ?, ?, ?, 0, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teal', 'PUBLISHED', ?, ?, ?, ?, 0, ?)`
     )
     .bind(
       id,
@@ -65,6 +84,7 @@ export default defineEventHandler(async (event) => {
       academicYear,
       announcementAt,
       timezone,
+      eventPlan,
       previewToken,
       'Masukkan NISN dan Tanggal Lahir siswa untuk melihat hasil resmi.',
       'Harap mengikuti arahan resmi sekolah dan menjaga ketertiban.',

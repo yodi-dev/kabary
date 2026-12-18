@@ -13,9 +13,20 @@ import {
   verifySessionToken,
   generateId,
   generateRandomCode,
-  generateVerifyToken
+  generateVerifyToken,
+  hashTokenSha256
 } from '../server/utils/crypto'
 import { getDb, resetLocalDbForTests } from '../server/utils/db'
+import {
+  getCodePrefixForScope,
+  isAccountPro,
+  parseAddonsJson,
+  redeemLicenseCode
+} from '../server/utils/license'
+import {
+  consumePasswordResetToken,
+  createPasswordResetToken
+} from '../server/utils/passwordReset'
 
 describe('Spreadsheet & Date Normalization', () => {
   it('preserves leading zeros on NISN with Excel apostrophe', () => {
@@ -169,5 +180,138 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
       .bind('other-event', code)
       .run()
     expect(res2.meta?.changes).toBe(0)
+  })
+
+  it('redeems account-level PRO_ACCOUNT and add-on licenses cleanly', async () => {
+    const db = await getDb()
+    const schoolId = generateId('sch')
+    const eventId = generateId('evt')
+    const now = new Date().toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, plan, addons_json, created_at)
+         VALUES (?, 'SMPN 1 Kabary', 'op@smpn1.sch.id', 'hash', 'FREE', '{}', ?)`
+      )
+      .bind(schoolId, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, plan, status, created_at)
+         VALUES (?, ?, 'smpn1-2026', 'Kelulusan', '2025/2026', ?, ?, 'FREE', 'PUBLISHED', ?)`
+      )
+      .bind(eventId, schoolId, now, generateVerifyToken(), now)
+      .run()
+
+    const proCode = generateRandomCode(getCodePrefixForScope('PRO_ACCOUNT'))
+    const prestigeCode = generateRandomCode(getCodePrefixForScope('ADDON_PRESTIGE'))
+    const wlCode = generateRandomCode(getCodePrefixForScope('ADDON_WHITELABEL'))
+
+    await db
+      .prepare(
+        `INSERT INTO license_codes (code, plan, scope, max_uses, used_count, created_at)
+         VALUES (?, 'PRO', 'PRO_ACCOUNT', 1, 0, ?),
+                (?, 'PRO', 'ADDON_PRESTIGE', 1, 0, ?),
+                (?, 'PRO', 'ADDON_WHITELABEL', 1, 0, ?)`
+      )
+      .bind(proCode, now, prestigeCode, now, wlCode, now)
+      .run()
+
+    const proRes = await redeemLicenseCode(db, schoolId, proCode)
+    expect(proRes.plan).toBe('PRO')
+    expect(proRes.proReceiptNumber).toMatch(/^KBR\/BOS\/\d{4}\/\d{2}\/[0-9A-F]{4}$/)
+
+    // Event should also inherit PRO
+    const evtRow = await db.prepare('SELECT plan FROM events WHERE id = ?').bind(eventId).first<{ plan: string }>()
+    expect(evtRow?.plan).toBe('PRO')
+    expect(isAccountPro('PRO', 'FREE')).toBe(true)
+
+    // Duplicate PRO activation or reusing used code must fail
+    await expect(redeemLicenseCode(db, schoolId, proCode)).rejects.toThrow()
+
+    // Activate Prestige and White-Label add-ons
+    const prestigeRes = await redeemLicenseCode(db, schoolId, prestigeCode)
+    expect(prestigeRes.addons.prestige).toBe(true)
+
+    const wlRes = await redeemLicenseCode(db, schoolId, wlCode)
+    expect(wlRes.addons.prestige).toBe(true)
+    expect(wlRes.addons.whitelabel).toBe(true)
+
+    const schoolRow = await db
+      .prepare('SELECT addons_json FROM schools WHERE id = ?')
+      .bind(schoolId)
+      .first<{ addons_json: string }>()
+    expect(parseAddonsJson(schoolRow?.addons_json)).toEqual({ prestige: true, whitelabel: true })
+  })
+
+  it('tracks active event count excluding ARCHIVED for Starter quota', async () => {
+    const db = await getDb()
+    const schoolId = generateId('sch')
+    const now = new Date().toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, plan, created_at)
+         VALUES (?, 'SD Starter', 'starter@sd.id', 'hash', 'FREE', ?)`
+      )
+      .bind(schoolId, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, status, created_at)
+         VALUES ('evt_1', ?, 'sd-starter-1', 'Event 1', '2025/2026', ?, ?, 'ARCHIVED', ?),
+                ('evt_2', ?, 'sd-starter-2', 'Event 2', '2025/2026', ?, ?, 'PUBLISHED', ?)`
+      )
+      .bind(schoolId, now, generateVerifyToken(), now, schoolId, now, generateVerifyToken(), now)
+      .run()
+
+    const activeRow = await db
+      .prepare(`SELECT COUNT(*) AS cnt FROM events WHERE school_id = ? AND status != 'ARCHIVED'`)
+      .bind(schoolId)
+      .first<{ cnt: number }>()
+    expect(activeRow?.cnt).toBe(1)
+  })
+
+  it('creates and consumes hybrid password reset tokens safely', async () => {
+    const db = await getDb()
+    const schoolId = generateId('sch')
+    const now = new Date().toISOString()
+    const oldHash = await hashPassword('kataSandiLama1')
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, created_at)
+         VALUES (?, 'SMA Reset', 'reset@sma.sch.id', ?, ?)`
+      )
+      .bind(schoolId, oldHash, now)
+      .run()
+
+    const { rawToken } = await createPasswordResetToken(db, schoolId, 30)
+    const tokenHash = await hashTokenSha256(rawToken)
+    const stored = await db
+      .prepare('SELECT token_hash, used_at FROM password_resets WHERE school_id = ?')
+      .bind(schoolId)
+      .first<{ token_hash: string; used_at: string | null }>()
+    expect(stored?.token_hash).toBe(tokenHash)
+    expect(stored?.used_at).toBeNull()
+
+    // Consume token once
+    const consumed = await consumePasswordResetToken(db, rawToken, 'kataSandiBaru2')
+    expect(consumed.ok).toBe(true)
+
+    const updatedSchool = await db
+      .prepare('SELECT password_hash FROM schools WHERE id = ?')
+      .bind(schoolId)
+      .first<{ password_hash: string }>()
+    expect(await verifyPassword('kataSandiBaru2', updatedSchool!.password_hash)).toBe(true)
+
+    // Reusing the same token must fail
+    await expect(consumePasswordResetToken(db, rawToken, 'kataSandiKetiga3')).rejects.toThrow()
+
+    // Expired token must fail
+    const expired = await createPasswordResetToken(db, schoolId, -5)
+    await expect(consumePasswordResetToken(db, expired.rawToken, 'kataSandiKeempat4')).rejects.toThrow()
   })
 })

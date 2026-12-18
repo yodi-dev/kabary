@@ -1,6 +1,7 @@
 import { defineEventHandler, getRouterParam, readBody, createError } from 'h3'
 import { generateId, generateVerifyToken, requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
+import { isAccountPro } from '~/server/utils/license'
 import {
   normalizeBirthDate,
   normalizeGraduationStatus,
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const school = await requireAuthSchool(event)
   const eventId = getRouterParam(event, 'id') || ''
   const config = useRuntimeConfig(event)
-  const freeLimit = Number(config.public.freeStudentLimit || 40)
+  const freeLimit = Number(config.public.freeStudentLimit || 50)
 
   const db = await getDb(event)
   const evt = await db
@@ -55,7 +56,7 @@ export default defineEventHandler(async (event) => {
     .bind(eventId, nisn)
     .first<{ id: string }>()
 
-  if (!existing && evt.plan !== 'PRO') {
+  if (!existing && !isAccountPro(school.plan, evt.plan)) {
     const countRow = await db
       .prepare('SELECT COUNT(*) AS cnt FROM students WHERE event_id = ?')
       .bind(eventId)

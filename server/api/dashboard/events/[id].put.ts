@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const existing = await db
     .prepare('SELECT * FROM events WHERE id = ? AND school_id = ?')
     .bind(id, school.id)
-    .first<{ id: string; is_demo: number; slug: string; timezone: string }>()
+    .first<{ id: string; is_demo: number; slug: string; timezone: string; status: string }>()
 
   if (!existing) {
     throw createError({ statusCode: 404, statusMessage: 'Event pengumuman tidak ditemukan.' })
@@ -67,11 +67,28 @@ export default defineEventHandler(async (event) => {
     ? localDateTimeToUtcIso(body.announcement_local, timezone)
     : body?.announcement_at || new Date().toISOString()
 
-  const themeColor = ['navy', 'emerald', 'maroon', 'royal'].includes(body?.theme_color || '')
+  const themeColor = ['teal', 'navy', 'madrasah', 'maroon', 'royal', 'emerald'].includes(body?.theme_color || '')
     ? body!.theme_color!
-    : 'navy'
+    : 'teal'
 
-  const status = body?.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED'
+  const rawStatus = (body?.status || 'PUBLISHED').toUpperCase()
+  const status = rawStatus === 'DRAFT' || rawStatus === 'ARCHIVED' ? rawStatus : 'PUBLISHED'
+
+  if (existing.status === 'ARCHIVED' && status !== 'ARCHIVED' && school.plan !== 'PRO') {
+    const config = useRuntimeConfig(event)
+    const freeActiveEventLimit = Number(config.public.freeActiveEventLimit || 1)
+    const activeRow = await db
+      .prepare(`SELECT COUNT(*) AS cnt FROM events WHERE school_id = ? AND status != 'ARCHIVED' AND id != ?`)
+      .bind(school.id, id)
+      .first<{ cnt: number }>()
+
+    if ((activeRow?.cnt ?? 0) >= freeActiveEventLimit) {
+      throw createError({
+        statusCode: 402,
+        statusMessage: `Paket Starter dibatasi maksimal ${freeActiveEventLimit} event aktif. Arsipkan event lain terlebih dahulu atau upgrade ke Pro Sekolah.`
+      })
+    }
+  }
 
   await db
     .prepare(
