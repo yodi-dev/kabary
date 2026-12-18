@@ -421,8 +421,10 @@ export async function getDb(event?: any): Promise<DbAdapter> {
 
   const cacheKey = cfDb || localDbInstance
   if (cacheKey && !initializedDbs.has(cacheKey)) {
-    await db.exec(SCHEMA_SQL)
-    await ensureV2Columns(db)
+    if (!cfDb) {
+      await db.exec(SCHEMA_SQL)
+      await ensureV2Columns(db)
+    }
     await seedDemoSchoolIfMissing(db)
     initializedDbs.add(cacheKey)
   }

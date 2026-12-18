@@ -1,5 +1,6 @@
 import { createError } from 'h3'
-import QRCode from 'qrcode'
+// @ts-expect-error browser build has zero Node.js dependencies for Cloudflare Workers
+import QRCode from 'qrcode/lib/browser.js'
 import { resolveDocumentNumber } from '../../utils/eventPresets'
 import type { DbAdapter } from './db'
 import { isAccountPro } from './license'

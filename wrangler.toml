@@ -1,11 +1,12 @@
 name = "kabary"
-pages_build_output_dir = ".output/public"
+pages_build_output_dir = "dist"
 compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "kabary-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "f11a8d50-88f6-4ea9-a192-211703aa653a"
 
 [[r2_buckets]]
 binding = "BUCKET"
