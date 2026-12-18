@@ -5,7 +5,7 @@
 | **Produk** | **Kabary by Awanbeo** (`https://kabary.awanbeo.my.id`) |
 | **Workspace** | `d:\web\pengumuman-kelulusan` |
 | **Tech Stack** | Nuxt 3 (`cloudflare-pages`) · Tailwind CSS · Cloudflare D1 (SQLite) · Cloudflare R2 |
-| **Terakhir Diperbarui** | 17 Desember 2026 |
+| **Terakhir Diperbarui** | 18 Desember 2026 |
 
 ---
 
@@ -43,17 +43,17 @@
 - [x] Melakukan riset warna ekosistem Awanbeo & menetapkan *Civic Teal Ink & Brass Seal*
 - [x] Menyusun 3-layer token, tipografi, komponen aksesibel, panduan *copywriting*, layout cetak A4, dan SVG Brand Mark di [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md)
 
-### Tahap 4 — Prototype UI/UX di Figcraft (MCP) `[BERIKUTNYA — BELUM DIMULAI]`
-*Tujuan: Membuat prototipe visual lengkap di Figcraft sesuai [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) & [SITEMAP.md](./SITEMAP.md) sebelum melakukan refactor kode.*
-- [ ] Pastikan **Figcraft MCP** aktif di chat baru (`C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe` sudah terkonfigurasi di `mcp_config.json`)
-- [ ] Desain layar **1. Landing Page Kabary** (`/` — Hero editorial + mockup SKL bersegel, alur 3 langkah, simulasi demo, harga Starter vs Pro Rp 299K + Add-on)
-- [ ] Desain layar **2. Portal Peserta** (`/s/[slug]` — Mode Countdown Terkunci Server, Form Verifikasi Fleksibel, & Modal Hasil "Amplop Kabar")
-- [ ] Desain layar **3. Dokumen Resmi A4 & Verifikasi QR** (`/doc/[token]` & `/verify/[token]`)
-- [ ] Desain layar **4. Dashboard Operator** (`/dashboard` & `/dashboard/events/[id]` 4-tab)
-- [ ] Review & revisi prototipe bersama pemilik produk
+### Tahap 4 — Prototype UI/UX di Figcraft (MCP) `[SELESAI]`
+*Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary-ui.figcraft)) sesuai [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) & [SITEMAP.md](./SITEMAP.md).*
+- [x] Pastikan **Figcraft MCP** aktif di chat baru (`C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe` sudah terkonfigurasi di `mcp_config.json`)
+- [x] Desain layar **1. Landing Page Kabary** (`/` — Hero editorial + mockup SKL bersegel, alur 3 langkah, simulasi demo, harga Starter vs Pro Rp 299K + Add-on)
+- [x] Desain layar **2. Portal Peserta** (`/s/[slug]` — Mode Countdown Terkunci Server, Form Verifikasi Fleksibel, & Modal Hasil "Amplop Kabar")
+- [x] Desain layar **3. Dokumen Resmi A4 & Verifikasi QR** (`/doc/[token]` & `/verify/[token]`)
+- [x] Desain layar **4. Dashboard Operator** (`/dashboard` & `/dashboard/events/[id]` 4-tab)
+- [x] Review & revisi prototipe bersama pemilik produk
 
-### Tahap 5 — Implementasi & Penyelarasan Kode Kabary `[BELUM DIMULAI]`
-*Basis kode MVP Lulusy sudah ada di repo (`pages/`, `server/`, `utils/`, `migrations/0001_init.sql`, `tests/lulusy.test.ts`). Pada tahap ini kita selaraskan ke spesifikasi Kabary v2:*
+### Tahap 5 — Implementasi & Penyelarasan Kode Kabary `[BERIKUTNYA — SIAP DIMULAI]`
+*Basis kode MVP sudah ada di repo (`pages/`, `server/`, `utils/`, `migrations/0001_init.sql`, `tests/kabary.test.ts`). Pada tahap ini kita selaraskan ke spesifikasi Kabary v2:*
 - [ ] Buat migrasi `migrations/0002_kabary_v2.sql` & perbarui `server/utils/schema.ts` + `db.ts` (lisensi level akun `schools.plan`, `addons_json`, kunci cek fleksibel, `password_resets`)
 - [ ] Terapkan desain sistem *Civic Teal & Brass* + SVG Brand Mark ke `tailwind.config.js`, `assets/css/main.css`, dan seluruh halaman UI sesuai prototipe Figcraft
 - [ ] Implementasikan rute & API baru: `/doc/[token]` (alias `/skl/[token]`), `/forgot-password`, `/privacy`, `/terms`, preset multi-event, penomoran `{NO_URUT}`, tombol purge peserta, dan Kwitansi SPJ BOS
