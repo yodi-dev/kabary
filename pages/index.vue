@@ -1,22 +1,10 @@
 <script setup lang="ts">
 import {
-  ShieldCheck,
-  Clock,
-  FileSpreadsheet,
   QrCode,
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Lock,
-  Sparkles,
-  BarChart3,
-  Upload,
-  Share2,
-  FileDown,
-  GraduationCap,
-  Users,
-  Award,
-  ClipboardCheck
+  Check
 } from 'lucide-vue-next'
 
 const config = useRuntimeConfig()
@@ -91,12 +79,65 @@ useHead({
     }
   ]
 })
+
+// Interactive Simulator State (Figcraft Section 4)
+const simNisn = ref('0098412573')
+const simBirthDate = ref('2011-08-14')
+const simError = ref('')
+
+interface SimStudent {
+  nisn: string
+  name: string
+  className: string
+  average: string
+  status: 'LULUS' | 'DITUNDA'
+  note: string
+}
+
+const SIM_RECORDS: Record<string, SimStudent> = {
+  '0098412573': {
+    nisn: '0098412573',
+    name: 'Nadira Kusuma Putri',
+    className: 'IX-A',
+    average: '92,00',
+    status: 'LULUS',
+    note: 'Selamat atas kelulusan ananda. Silakan unduh Surat Keterangan Lulus (SKL) resmi ber-QR Code di bawah ini untuk keperluan pendaftaran jenjang berikutnya.'
+  },
+  '0098412574': {
+    nisn: '0098412574',
+    name: 'Dimas Pratama Putra',
+    className: 'IX-B',
+    average: '—',
+    status: 'DITUNDA',
+    note: 'Harap menghadap Wali Kelas IX-B atau Panitia Kelulusan untuk penyelesaian administrasi perpustakaan sebelum SKL diterbitkan.'
+  }
+}
+
+const simResult = ref<SimStudent>(SIM_RECORDS['0098412573'])
+
+function runSimCheck() {
+  simError.value = ''
+  const cleanNisn = simNisn.value.trim()
+  const match = SIM_RECORDS[cleanNisn]
+  if (!match || simBirthDate.value !== '2011-08-14') {
+    simError.value = 'Data tidak cocok. Gunakan NISN 0098412573 atau 0098412574 dengan Tanggal Lahir 14/08/2011.'
+    return
+  }
+  simResult.value = match
+}
+
+function fillSimPreset(nisn: string) {
+  simNisn.value = nisn
+  simBirthDate.value = '2011-08-14'
+  simError.value = ''
+  simResult.value = SIM_RECORDS[nisn]
+}
 </script>
 
 <template>
   <div class="min-h-screen bg-canvas text-ink">
-    <!-- Top Navbar -->
-    <header class="sticky top-0 z-30 border-b border-hairline bg-canvas/90 backdrop-blur-md">
+    <!-- Top Navbar (Figcraft Shell/Navbar) -->
+    <header class="sticky top-0 z-30 border-b border-hairline bg-canvas/95 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
         <NuxtLink to="/" class="flex items-center gap-2.5">
           <BrandMark :size="36" />
@@ -106,47 +147,47 @@ useHead({
           </div>
         </NuxtLink>
 
-        <nav aria-label="Navigasi utama" class="hidden items-center gap-6 text-sm font-medium text-ink-muted md:flex">
+        <nav aria-label="Navigasi utama" class="hidden items-center gap-7 text-sm font-medium text-ink-muted md:flex">
           <a href="#alur" class="hover:text-primary transition">Cara Kerja</a>
-          <a href="#fitur" class="hover:text-primary transition">Fitur</a>
-          <a href="#demo" class="hover:text-primary transition">Demo Live</a>
+          <a href="#demo" class="hover:text-primary transition">Simulasi Demo</a>
+          <a href="#multi-event" class="hover:text-primary transition">Multi-Event</a>
           <a href="#harga" class="hover:text-primary transition">Harga</a>
         </nav>
 
         <div class="flex items-center gap-2.5">
           <NuxtLink
             to="/login"
-            class="inline-flex min-h-[40px] items-center rounded-xl px-3.5 py-2 text-sm font-semibold text-ink hover:bg-surface transition"
+            class="kb-btn inline-flex min-h-[40px] items-center rounded-xl border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-primary-soft"
           >
-            Masuk
+            Masuk Operator
           </NuxtLink>
           <NuxtLink
             to="/register"
-            class="inline-flex min-h-[40px] items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover transition shadow-sm"
+            class="kb-btn inline-flex min-h-[40px] items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
           >
-            Daftar Sekolah
+            Buat Portal Gratis
           </NuxtLink>
         </div>
       </div>
     </header>
 
-    <!-- Editorial Hero + Sealed SKL Mockup -->
+    <!-- 1. Editorial Hero + Sealed SKL A4 Preview -->
     <section class="kb-paper-grid border-b border-hairline">
-      <div class="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 md:pt-20 md:pb-24">
+      <div class="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 md:pt-16 md:pb-20">
         <div class="grid items-center gap-10 lg:grid-cols-12">
-          <div class="lg:col-span-7 kb-enter">
-            <div class="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-xs font-semibold text-primary shadow-sm mb-6">
-              <Sparkles class="h-3.5 w-3.5 text-accent" />
-              <span>Platform Self-Service Pengumuman Resmi · Ekosistem Awanbeo</span>
+          <!-- Left Column -->
+          <div class="lg:col-span-6 kb-enter">
+            <div class="inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-accent-soft px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-accent mb-6">
+              <span class="h-2 w-2 rounded-full bg-accent"></span>
+              <span>Portal Pengumuman Resmi &amp; SKL Digital</span>
             </div>
 
-            <h1 class="font-serif text-4xl font-medium tracking-tight text-ink sm:text-5xl md:text-[50px] md:leading-[1.12]">
-              Bagikan Kabar Kelulusan &amp; SKL Resmi Sekolah,
-              <span class="italic text-primary">Tanpa Antre dan Tanpa Bocor Data.</span>
+            <h1 class="font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl md:text-[52px] md:leading-[1.1]">
+              Bagikan Kabar Kelulusan &amp; SKL Resmi Sekolah, Tanpa Antre dan Tanpa Bocor Data.
             </h1>
 
-            <p class="mt-5 text-base leading-relaxed text-ink-muted sm:text-lg max-w-2xl">
-              Unggah Excel dari Dapodik, kunci jam buka pengumuman di server, dan biarkan wali murid mengunduh SKL resmi ber-QR Code langsung dari HP. Mendukung Kelulusan, SPMB/PPDB, hingga Pembagian Kelas.
+            <p class="mt-5 text-base leading-relaxed text-ink-muted sm:text-lg max-w-xl">
+              Unggah Excel dari Dapodik, kunci jam buka pengumuman, dan biarkan wali murid mengunduh SKL ber-QR Code langsung dari HP.
             </p>
 
             <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
@@ -154,363 +195,436 @@ useHead({
                 to="/register"
                 class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
               >
-                <span>Buat Portal Sekolah Gratis</span>
+                <span>Buat Portal Gratis Sekarang</span>
                 <ArrowRight class="h-4 w-4" />
               </NuxtLink>
               <a
                 href="#demo"
                 class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-ink hover:bg-primary-soft"
               >
-                <span>Coba Simulasi Demo</span>
+                <span>Coba Simulasi Portal</span>
               </a>
             </div>
 
-            <p class="mt-4 text-xs text-ink-muted">
-              Starter gratis selamanya untuk 1 event aktif &amp; maks. {{ freeLimit }} peserta · Termasuk cetak PDF A4 + QR Code
-            </p>
-          </div>
-
-          <!-- Sealed SKL A4 Mockup -->
-          <div class="lg:col-span-5 kb-enter-delay-1">
-            <div class="relative mx-auto max-w-md rounded-sm border border-hairline border-t-4 border-t-accent bg-white p-6 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.16)]">
-            <div class="flex items-center justify-between border-b-2 border-double border-ink pb-3">
-              <div class="flex items-center gap-2.5">
-                <BrandMark :size="30" />
-                <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">PEMERINTAH KABUPATEN SLEMAN</p>
-                  <p class="font-serif text-sm font-bold text-ink">SD NEGERI MERDEKA 01</p>
-                </div>
-              </div>
-              <span class="rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-accent">
-                SAH · QR
+            <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-muted">
+              <span class="inline-flex items-center gap-1.5">
+                <Check class="h-3.5 w-3.5 text-secondary" />
+                Gratis hingga {{ freeLimit }} peserta
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <Check class="h-3.5 w-3.5 text-secondary" />
+                Jam buka terkunci otomatis
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <Check class="h-3.5 w-3.5 text-secondary" />
+                PDF A4 + QR Verifikasi
               </span>
             </div>
+          </div>
 
-            <div class="mt-4 text-center">
-              <p class="text-xs font-bold uppercase underline underline-offset-4 text-ink">
-                SURAT KETERANGAN LULUS
-              </p>
-              <p class="mt-0.5 font-mono text-[10px] text-ink-muted">No: 421.2/001/SDN-M01/VI/2026</p>
-            </div>
-
-            <div class="mt-4 space-y-1.5 rounded-lg border border-hairline bg-canvas p-3 text-xs">
-              <div class="flex justify-between">
-                <span class="text-ink-muted">Nama Peserta</span>
-                <span class="font-bold text-ink">Bima Arya Pratama</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-ink-muted">NISN</span>
-                <span class="font-mono text-ink">0134567890</span>
-              </div>
-            </div>
-
-            <div class="mt-3 rounded-lg border border-status-positive-border bg-status-positive-bg py-2 text-center">
-              <p class="text-[10px] uppercase tracking-wider text-status-positive">Keputusan Dewan Guru</p>
-              <p class="text-lg font-extrabold tracking-widest text-status-positive">LULUS</p>
-            </div>
-
-            <div class="mt-4 flex items-center justify-between pt-2 border-t border-hairline">
-              <div class="flex items-center gap-2">
-                <div class="flex h-11 w-11 items-center justify-center rounded border border-hairline bg-canvas text-primary">
-                  <QrCode class="h-7 w-7" />
+          <!-- Right Column: Crisp A4 SKL Mockup + Detached Status Strip -->
+          <div class="lg:col-span-6 kb-enter-delay-1">
+            <div class="mx-auto max-w-lg rounded-sm border border-hairline bg-white p-6 sm:p-7 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.14)]">
+              <!-- Kop Surat -->
+              <div class="flex items-center gap-4 border-b-[3px] border-double border-ink pb-3.5">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary">
+                  <div class="h-6 w-5 rounded-sm border border-primary flex items-center justify-center">
+                    <span class="h-2 w-2 rounded-full bg-accent"></span>
+                  </div>
                 </div>
-                <span class="text-[10px] text-ink-muted leading-tight max-w-[120px]">
-                  Pindai QR untuk validasi keaslian
+                <div class="flex-1 text-center leading-tight">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                    PEMERINTAH KABUPATEN BANDUNG · DINAS PENDIDIKAN
+                  </p>
+                  <p class="mt-0.5 font-serif text-sm sm:text-base font-bold uppercase text-ink">
+                    SMP NEGERI 1 CONTOH NUSANTARA
+                  </p>
+                  <p class="mt-0.5 text-[10px] text-ink-muted">
+                    NPSN: 20219876 · Jl. Pendidikan No. 12, Kab. Bandung, Jawa Barat
+                  </p>
+                </div>
+              </div>
+
+              <!-- Title -->
+              <div class="mt-4 text-center">
+                <p class="text-xs font-bold uppercase tracking-wide text-ink">SURAT KETERANGAN LULUS</p>
+                <p class="mt-0.5 font-mono text-[10px] text-ink-muted">Nomor: 421.3/018/SKL/2026</p>
+              </div>
+
+              <!-- Biodata -->
+              <dl class="mt-4 grid grid-cols-3 gap-y-1 text-[11px]">
+                <dt class="text-ink-muted">Nama Peserta</dt>
+                <dd class="col-span-2 font-bold text-ink">: NADIRA KUSUMA PUTRI</dd>
+                <dt class="text-ink-muted">NISN</dt>
+                <dd class="col-span-2 font-mono font-semibold text-ink">: 0098412573</dd>
+                <dt class="text-ink-muted">Kelas / TA</dt>
+                <dd class="col-span-2 text-ink">: IX-A · Tahun Ajaran 2025/2026</dd>
+              </dl>
+
+              <!-- Decision Bar -->
+              <div class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-status-positive-border bg-status-positive-bg px-4 py-2.5">
+                <div>
+                  <p class="text-[9px] font-bold uppercase tracking-wider text-status-positive">DINYATAKAN</p>
+                  <p class="font-serif text-xl font-bold tracking-wide text-status-positive leading-none mt-0.5">LULUS</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-2.5 py-1 text-[10px] font-bold text-accent">
+                  <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+                  SAH · TERVERIFIKASI QR
                 </span>
               </div>
-              <div class="text-right text-[10px] text-ink-muted">
-                <p>Kepala Sekolah</p>
-                <p class="mt-3 font-bold text-ink underline">Dra. Siti Aminah, M.Pd.</p>
+
+              <!-- Mini Grades Table -->
+              <div class="mt-4 overflow-hidden rounded-lg border border-hairline text-[11px]">
+                <div class="flex justify-between bg-canvas px-3 py-1.5 font-semibold text-ink-muted">
+                  <span>Mata Pelajaran</span>
+                  <span>Nilai Akhir</span>
+                </div>
+                <div class="divide-y divide-hairline bg-white">
+                  <div class="flex justify-between px-3 py-1.5">
+                    <span>Matematika</span>
+                    <span class="font-mono font-semibold tabular-nums">92,00</span>
+                  </div>
+                  <div class="flex justify-between px-3 py-1.5">
+                    <span>Bahasa Indonesia</span>
+                    <span class="font-mono font-semibold tabular-nums">94,00</span>
+                  </div>
+                  <div class="flex justify-between px-3 py-1.5">
+                    <span>Ilmu Pengetahuan Alam</span>
+                    <span class="font-mono font-semibold tabular-nums">90,00</span>
+                  </div>
+                  <div class="flex justify-between bg-canvas px-3 py-1.5 font-bold text-ink">
+                    <span>Rata-rata Nilai Kelulusan</span>
+                    <span class="font-mono text-primary tabular-nums">92,00</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Signature + QR -->
+              <div class="mt-4 flex items-end justify-between gap-4 pt-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-hairline bg-canvas text-ink">
+                    <QrCode class="h-8 w-8" />
+                  </div>
+                  <div class="text-[10px] leading-snug">
+                    <p class="font-semibold text-ink">Pindai QR untuk verifikasi keaslian</p>
+                    <p class="font-mono text-ink-muted">kabary.awanbeo.my.id/verify/skl-98a2</p>
+                  </div>
+                </div>
+                <div class="text-left text-[10px] leading-snug text-ink-muted">
+                  <p>Bandung, 5 Mei 2026</p>
+                  <p>Kepala Sekolah,</p>
+                  <svg viewBox="0 0 90 16" class="my-1 h-4 w-20 text-primary" fill="none" aria-hidden="true">
+                    <path d="M2 12C15 2 22 14 38 7C50 2 56 13 72 8C78 6 84 9 88 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                  <p class="font-bold text-ink">Drs. H. Ahmad Fauzi, M.Pd.</p>
+                  <p class="font-mono text-[9px]">NIP. 19680412 199403 1 008</p>
+                </div>
               </div>
             </div>
+
+            <!-- Detached Status Strip -->
+            <div class="mx-auto mt-3 flex max-w-lg flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-[11px] font-mono shadow-sm">
+              <span class="font-semibold text-ink">Jadwal Terkunci · 05 Mei 2026 10:00 WIB</span>
+              <span class="font-semibold text-secondary">Anti-Bocor Data · Verifikasi 2 Kunci</span>
+            </div>
           </div>
         </div>
       </div>
-      </div>
     </section>
 
-    <!-- Multi-Event Strip (Figcraft Parity) -->
-    <section class="bg-canvas py-10">
+    <!-- 2. Multi-Event Strip -->
+    <section id="multi-event" class="border-b border-hairline bg-surface py-12">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <p class="text-center text-[11px] font-bold uppercase tracking-widest text-secondary">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">
           Satu Akun Sekolah, Untuk Sepanjang Tahun Ajaran
         </p>
+
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-4 flex items-start gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <GraduationCap class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-bold text-ink">Pengumuman Kelulusan</p>
-              <p class="mt-0.5 text-xs text-ink-muted">Cetak SKL &amp; daftar nilai ber-QR Code.</p>
-            </div>
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
+            <span class="inline-block rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+              Mei – Juni
+            </span>
+            <h2 class="mt-3 text-base font-bold text-ink">Kelulusan &amp; SKL</h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Pengumuman kelulusan SD/SMP/SMA/Madrasah + cetak SKL otomatis ber-QR Code.
+            </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-4 flex items-start gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <ClipboardCheck class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-bold text-ink">Seleksi SPMB / PPDB</p>
-              <p class="mt-0.5 text-xs text-ink-muted">Bukti diterima &amp; arahan daftar ulang.</p>
-            </div>
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
+            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">
+              Juni – Juli
+            </span>
+            <h2 class="mt-3 text-base font-bold text-ink">Seleksi SPMB / PPDB</h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Hasil penerimaan peserta didik baru lengkap dengan bukti diterima &amp; info daftar ulang.
+            </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-4 flex items-start gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <Users class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-bold text-ink">Pembagian Kelas / Rombel</p>
-              <p class="mt-0.5 text-xs text-ink-muted">Cukup NISN untuk cek kelas &amp; wali kelas.</p>
-            </div>
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
+            <span class="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold text-primary">
+              Juli
+            </span>
+            <h2 class="mt-3 text-base font-bold text-ink">Pembagian Kelas</h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Penempatan rombel &amp; wali kelas rapi tanpa antre di depan papan pengumuman.
+            </p>
           </div>
 
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-4 flex items-start gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-              <Award class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-bold text-ink">Seleksi Umum / Beasiswa</p>
-              <p class="mt-0.5 text-xs text-ink-muted">Kunci PIN akses &amp; surat hasil seleksi.</p>
-            </div>
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5">
+            <span class="inline-block rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-bold text-ink-muted">
+              Sepanjang Tahun
+            </span>
+            <h2 class="mt-3 text-base font-bold text-ink">Seleksi Umum &amp; Beasiswa</h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+              Beasiswa, seleksi OSIS, lomba, kursus, atau penetapan peserta dengan PIN akses.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3-Step Flow -->
-    <section id="alur" class="border-t border-hairline bg-surface py-14 sm:py-16">
+    <!-- 3. How It Works (3 Steps) -->
+    <section id="alur" class="border-b border-hairline bg-canvas py-16 sm:py-20">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
-          <p class="text-xs font-bold uppercase tracking-widest text-secondary">Alur Kerja Ringkas</p>
-          <h2 class="mt-2 font-serif text-3xl font-medium text-ink">Tiga Langkah Menuju Pengumuman Resmi</h2>
-        </div>
-
-        <div class="mt-10 grid gap-6 md:grid-cols-3">
-          <div class="rounded-2xl border border-hairline bg-canvas p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <Upload class="h-5 w-5" />
-            </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wider text-secondary">Langkah 1</p>
-            <h3 class="mt-1 text-lg font-bold text-ink">Unggah Excel &amp; Atur Jadwal</h3>
-            <p class="mt-2 text-sm text-ink-muted leading-relaxed">
-              Impor data peserta dan nilai dari Excel, pilih kunci cek (NISN/PIN/Tanggal Lahir), lalu kunci jam buka pengumuman di server.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-canvas p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <Share2 class="h-5 w-5" />
-            </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wider text-secondary">Langkah 2</p>
-            <h3 class="mt-1 text-lg font-bold text-ink">Bagikan Tautan Portal</h3>
-            <p class="mt-2 text-sm text-ink-muted leading-relaxed">
-              Salin tautan portal sekolah dan format pesan broadcast WhatsApp yang siap dikirim ke grup wali murid.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-canvas p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <FileDown class="h-5 w-5" />
-            </div>
-            <p class="mt-4 text-xs font-bold uppercase tracking-wider text-secondary">Langkah 3</p>
-            <h3 class="mt-1 text-lg font-bold text-ink">Cek &amp; Unduh Dokumen Ber-QR</h3>
-            <p class="mt-2 text-sm text-ink-muted leading-relaxed">
-              Orang tua membuka amplop kabar digital dari HP dan langsung mencetak dokumen resmi A4 lengkap dengan QR Code validasi.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Core Features -->
-    <section id="fitur" class="border-t border-hairline py-16 sm:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="max-w-2xl">
-          <p class="text-xs font-bold uppercase tracking-widest text-secondary">Standar Baru Operator Sekolah</p>
-          <h2 class="mt-2 font-serif text-3xl font-medium text-ink sm:text-4xl">
-            Dirancang untuk keamanan data siswa &amp; ketenangan tim TU.
+          <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Cara Kerja</p>
+          <h2 class="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+            Tiga Langkah Mudah Menuju Portal Resmi Sekolah
           </h2>
-        </div>
-
-        <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <ShieldCheck class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Anti-Bocor Data Siswa</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              Daftar siswa tidak pernah dikirim ke browser sebagai JSON publik. Pencarian diproses di server dan hanya menampilkan 1 data jika kunci cocok.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <Clock class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Countdown Terkunci Server</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              Jadwal rilis dikunci oleh jam server (WIB, WITA, &amp; WIT). Tidak bisa diakali dengan mengubah jam perangkat.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <FileSpreadsheet class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Import Excel &amp; Penomoran Otomatis</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              NISN berawalan nol, format tanggal Excel, hingga penomoran surat dinamis <code>{NO_URUT}</code> diproses otomatis dan aman.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <QrCode class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Cetak PDF A4 + QR Code</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              Peserta yang lolos dapat langsung mencetak SKL, Bukti SPMB, atau Surat Kelas dalam format A4 berkop surat resmi dan QR verifikasi.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <BarChart3 class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Pantau Siapa yang Sudah Cek</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              Dashboard mencatat waktu peserta pertama kali membuka pengumuman serta menyediakan ekspor rekap Excel untuk wali kelas.
-            </p>
-          </div>
-
-          <div class="rounded-2xl border border-hairline bg-surface p-6">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
-              <Lock class="h-5 w-5" />
-            </div>
-            <h3 class="mt-4 text-lg font-bold text-ink">Kepatuhan UU PDP</h3>
-            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
-              Dilengkapi fitur pembersihan massal data peserta setelah masa pengumuman selesai agar data pribadi siswa tetap terlindungi.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Interactive Live Demo -->
-    <section id="demo" class="border-t border-hairline bg-surface py-16 sm:py-20">
-      <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto">
-          <p class="text-xs font-bold uppercase tracking-widest text-secondary">Coba Langsung Tanpa Daftar</p>
-          <h2 class="mt-2 font-serif text-3xl font-medium text-ink">
-            Dua Simulasi Portal Peserta
-          </h2>
-          <p class="mt-2 text-sm text-ink-muted">
-            Uji pengalaman orang tua &amp; siswa saat membuka portal yang sudah rilis maupun yang masih terkunci countdown server.
+          <p class="mt-2.5 text-sm text-ink-muted">
+            Dirancang khusus untuk guru TU &amp; panitia sekolah — cukup pakai data Excel yang sudah ada, langsung siap pakai.
           </p>
         </div>
 
-        <div class="mt-10 grid gap-6 md:grid-cols-2">
-          <div class="rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
-            <div>
-              <span class="inline-block rounded-full bg-status-positive-bg px-3 py-1 text-xs font-semibold text-status-positive">
-                Portal Terbuka · Contoh Lengkap
-              </span>
-              <h3 class="mt-4 text-xl font-bold text-ink">SD Negeri Merdeka 01 (Demo)</h3>
-              <p class="mt-2 text-sm text-ink-muted">
-                Coba cek kelulusan siswa fiktif, lihat status <strong>LULUS</strong> vs <strong>DITUNDA</strong>, serta pratinjau cetak dokumen <strong>PDF SKL + QR Code</strong>.
-              </p>
-              <div class="mt-4 rounded-xl border border-hairline bg-surface p-3 text-xs font-mono text-ink space-y-1">
-                <div>• Bima (LULUS + SKL): NISN <strong>0134567890</strong> · Tgl <strong>2014-05-12</strong></div>
-                <div>• Rafi (DITUNDA): NISN <strong>0131122334</strong> · Tgl <strong>2014-02-14</strong></div>
-              </div>
-            </div>
-            <NuxtLink
-              to="/s/sdn-merdeka-01-demo"
-              class="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover transition"
-            >
-              <span>Buka Demo Portal &amp; SKL</span>
-              <ArrowRight class="h-4 w-4" />
-            </NuxtLink>
+        <div class="mt-10 grid gap-6 md:grid-cols-3">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+              01
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-ink">Unggah Excel dari Dapodik</h3>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+              Unduh contoh Excel, salin daftar NISN, tanggal lahir, status kelulusan, dan nilai mapel. Data langsung diperiksa otomatis sebelum disimpan.
+            </p>
           </div>
 
-          <div class="rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
-            <div>
-              <span class="inline-block rounded-full bg-status-pending-bg px-3 py-1 text-xs font-semibold text-status-pending">
-                Countdown Terkunci Server
-              </span>
-              <h3 class="mt-4 text-xl font-bold text-ink">SMPN Nusantara (Demo Countdown)</h3>
-              <p class="mt-2 text-sm text-ink-muted">
-                Simulasi portal sebelum jam rilis pengumuman. Form cek disembunyikan oleh server dan hitung mundur tersinkronisasi otomatis.
-              </p>
-              <div class="mt-4 rounded-xl border border-hairline bg-surface p-3 text-xs text-ink-muted">
-                Operator tetap dapat menguji portal sebelum hari-H menggunakan <em>Preview Token</em> rahasia dari dashboard.
-              </div>
-            </div>
-            <NuxtLink
-              to="/s/smpn-nusantara-countdown-demo"
-              class="mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-5 py-3 text-sm font-semibold text-ink hover:bg-primary-soft transition"
-            >
-              <span>Lihat Demo Countdown</span>
-              <ArrowRight class="h-4 w-4" />
-            </NuxtLink>
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+              02
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-ink">Kunci Jadwal &amp; Kop Surat</h3>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+              Atur jam buka WIB/WITA/WIT yang terbuka otomatis sesuai jadwal resmi, pilih 1 dari 5 tema warna sekolah, lalu unggah logo &amp; TTD Kepala Sekolah.
+            </p>
+          </div>
+
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-surface p-6 sm:p-7">
+            <span class="inline-flex h-8 w-9 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-bold text-primary">
+              03
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-ink">Bagikan Tautan &amp; Pantau Statistik</h3>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+              Kirim 1 tautan ke grup WhatsApp wali murid. Siswa cetak SKL PDF A4 ber-QR Code, panitia pantau rekap pembukaan secara langsung.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Security Comparison (Figcraft Parity) -->
-    <section class="border-t border-hairline bg-canvas py-16 sm:py-20">
+    <!-- 4. Interactive Portal Simulation (Figcraft Section 4) -->
+    <section id="demo" class="border-b border-hairline bg-surface py-16 sm:py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Simulasi Portal Peserta</p>
+          <h2 class="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+            Rasakan Pengalaman Siswa &amp; Wali Murid
+          </h2>
+          <p class="mt-2.5 text-sm text-ink-muted">
+            Tampilan portal SMPN 1 Contoh Nusantara dengan verifikasi 2 kunci &amp; kartu hasil Amplop Kabar.
+          </p>
+        </div>
+
+        <div class="mt-10 rounded-3xl border border-hairline bg-canvas p-5 sm:p-8">
+          <div class="grid gap-6 lg:grid-cols-12 items-start">
+            <!-- Left: Interactive Form -->
+            <div class="lg:col-span-6 space-y-3">
+              <div class="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 font-mono text-[11px] text-ink-muted">
+                <span class="h-2 w-2 rounded-full bg-status-positive"></span>
+                <span>https://kabary.awanbeo.my.id/s/smpn1-contoh-2026</span>
+              </div>
+
+              <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 class="font-serif text-xl font-bold text-ink">SMPN 1 Contoh Nusantara</h3>
+                    <p class="text-xs text-ink-muted">Pengumuman Kelulusan TA 2025/2026</p>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-status-positive-border bg-status-positive-bg px-2.5 py-1 text-[10px] font-bold text-status-positive">
+                    <span class="h-1.5 w-1.5 rounded-full bg-status-positive"></span>
+                    PORTAL TERBUKA · RESMI
+                  </span>
+                </div>
+
+                <div
+                  v-if="simError"
+                  role="alert"
+                  class="mt-4 rounded-xl border border-status-negative-border bg-status-negative-bg px-3.5 py-2.5 text-xs text-status-negative"
+                >
+                  {{ simError }}
+                </div>
+
+                <form class="mt-5 space-y-4" @submit.prevent="runSimCheck">
+                  <div>
+                    <label for="sim-nisn" class="block text-xs font-bold text-ink">NISN (10 Digit)</label>
+                    <input
+                      id="sim-nisn"
+                      v-model="simNisn"
+                      type="text"
+                      class="mt-1.5 block w-full min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 font-mono text-sm font-semibold text-ink focus:border-primary focus:outline-none"
+                    />
+                    <p class="mt-1 text-[11px] text-ink-muted">Masukkan 10 digit NISN sesuai kartu peserta ujian.</p>
+                  </div>
+
+                  <div>
+                    <label for="sim-bdate" class="block text-xs font-bold text-ink">Tanggal Lahir</label>
+                    <input
+                      id="sim-bdate"
+                      v-model="simBirthDate"
+                      type="date"
+                      class="mt-1.5 block w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="kb-btn w-full min-h-[46px] rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+                  >
+                    Buka Amplop Pengumuman
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right: Amplop Kabar Result Card -->
+            <div class="lg:col-span-6 space-y-3">
+              <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+                <span
+                  :class="
+                    simResult.status === 'LULUS'
+                      ? 'border-status-positive-border bg-status-positive-bg text-status-positive'
+                      : 'border-status-pending-border bg-status-pending-bg text-status-pending'
+                  "
+                  class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold"
+                >
+                  <span
+                    :class="simResult.status === 'LULUS' ? 'bg-status-positive' : 'bg-accent'"
+                    class="h-1.5 w-1.5 rounded-full"
+                  ></span>
+                  {{ simResult.status === 'LULUS' ? 'SELAMAT · DINYATAKAN LULUS' : 'STATUS PENGUMUMAN · DITUNDA' }}
+                </span>
+
+                <h3 class="mt-3 font-serif text-2xl font-bold text-ink">{{ simResult.name }}</h3>
+                <p class="mt-1 font-mono text-xs text-ink-muted">
+                  NISN {{ simResult.nisn }} · Kelas {{ simResult.className }} · Rata-rata {{ simResult.average }}
+                </p>
+
+                <div class="mt-4 rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink">
+                  {{ simResult.note }}
+                </div>
+
+                <div class="mt-5 flex flex-wrap gap-2.5">
+                  <NuxtLink
+                    to="/s/sdn-merdeka-01-demo"
+                    class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                  >
+                    Coba Demo Portal &amp; SKL
+                  </NuxtLink>
+                  <NuxtLink
+                    to="/s/smpn-nusantara-countdown-demo"
+                    class="kb-btn inline-flex min-h-[44px] items-center justify-center rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:bg-primary-soft"
+                  >
+                    Demo Countdown
+                  </NuxtLink>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-pending-border bg-accent-soft px-4 py-2.5 font-mono text-[11px] text-accent">
+                <span>
+                  Data uji coba:
+                  <button type="button" class="font-bold underline hover:opacity-80" @click="fillSimPreset('0098412573')">
+                    0098412573 (Lulus)
+                  </button>
+                  ·
+                  <button type="button" class="font-bold underline hover:opacity-80" @click="fillSimPreset('0098412574')">
+                    0098412574 (Ditunda)
+                  </button>
+                  · Tgl 14/08/2011
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Security Comparison (Figcraft Section 5) -->
+    <section class="border-b border-hairline bg-canvas py-16 sm:py-20">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
-          <p class="text-xs font-bold uppercase tracking-widest text-secondary">Keamanan &amp; Efisiensi Operasional</p>
-          <h2 class="mt-2 font-serif text-3xl font-medium text-ink">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">Keamanan &amp; Efisiensi Operasional</p>
+          <h2 class="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
             Kenapa Sekolah Beralih dari PDF Massal &amp; Google Form?
           </h2>
         </div>
 
         <div class="mt-10 grid gap-6 md:grid-cols-2">
-          <div class="rounded-2xl border border-status-negative-border bg-surface p-6 sm:p-7">
-            <p class="text-xs font-bold uppercase tracking-wider text-status-negative">Cara Lama (PDF Massal / Drive)</p>
-            <ul class="mt-4 space-y-3 text-sm text-ink-muted">
+          <!-- Cara Lama -->
+          <div class="rounded-2xl border border-status-negative-border bg-status-negative-bg/60 p-6 sm:p-7">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-status-negative-border bg-surface px-3 py-1 text-[11px] font-bold text-status-negative">
+              <span class="h-1.5 w-1.5 rounded-full bg-status-negative"></span>
+              CARA LAMA (RISIKO TINGGI)
+            </span>
+            <ul class="mt-5 space-y-3.5 text-sm text-ink">
               <li class="flex items-start gap-2.5">
                 <XCircle class="h-4 w-4 text-status-negative shrink-0 mt-0.5" />
-                <span>Seluruh nama, NISN, dan nilai siswa terbuka bebas dan bisa dilihat orang lain.</span>
+                <span>Daftar PDF massal atau tautan Google Drive bisa diunduh siapa saja sebelum jam buka resmi (rawan bocor data pribadi siswa).</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <XCircle class="h-4 w-4 text-status-negative shrink-0 mt-0.5" />
-                <span>Link file sering tersebar sebelum jam pengumuman resmi dibuka.</span>
+                <span>Hitung mundur biasa di web mudah diakali siswa hanya dengan memajukan jam di HP mereka.</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <XCircle class="h-4 w-4 text-status-negative shrink-0 mt-0.5" />
-                <span>Staf TU tetap repot mencetak atau mengirim SKL satu per satu lewat WhatsApp.</span>
+                <span>Operator TU repot membuat surat keterangan satu per satu di Word dan menempel tanda tangan manual.</span>
               </li>
               <li class="flex items-start gap-2.5">
                 <XCircle class="h-4 w-4 text-status-negative shrink-0 mt-0.5" />
-                <span>Tidak ada catatan siapa siswa yang sudah atau belum mengecek hasilnya.</span>
+                <span>Sulit melacak siswa mana yang sudah atau belum membuka pengumuman untuk tindak lanjut wali kelas.</span>
               </li>
             </ul>
           </div>
 
-          <div class="rounded-2xl border border-status-positive-border bg-surface p-6 sm:p-7">
-            <p class="text-xs font-bold uppercase tracking-wider text-status-positive">Dengan Kabary by Awanbeo</p>
-            <ul class="mt-4 space-y-3 text-sm text-ink">
+          <!-- Kabary by Awanbeo -->
+          <div class="rounded-2xl border border-primary/30 bg-surface p-6 sm:p-7 shadow-sm">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-status-positive-border bg-status-positive-bg px-3 py-1 text-[11px] font-bold text-status-positive">
+              <span class="h-1.5 w-1.5 rounded-full bg-status-positive"></span>
+              KABARY BY AWANBEO
+            </span>
+            <ul class="mt-5 space-y-3.5 text-sm text-ink">
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                <span>Privasi terkunci per siswa: hanya 1 hasil yang tampil jika kunci cocok.</span>
+                <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                <span>Setiap siswa hanya bisa melihat hasilnya sendiri setelah memasukkan NISN &amp; Tanggal Lahir yang cocok — data teman sekelas tetap aman.</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                <span>Countdown dikunci jam server (WIB, WITA, WIT), anti-curang jam perangkat.</span>
+                <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                <span>Jadwal buka terkunci otomatis sesuai waktu resmi (WIB/WITA/WIT) — tidak bisa dibuka lebih awal meski jam HP dimajukan.</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                <span>Wali murid langsung mencetak dokumen A4 berkop surat resmi + QR Code validasi.</span>
+                <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                <span>SKL &amp; surat resmi PDF A4 tercetak otomatis lengkap dengan kop surat, daftar nilai, TTD Kepsek, dan QR Code keaslian.</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                <span>Pantau status buka real-time, ekspor rekap Excel, &amp; hapus massal (UU PDP).</span>
+                <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                <span>Pantau langsung siapa yang sudah membuka hasil, unduh rekap Excel untuk wali kelas, dan bersihkan data peserta setelah acara selesai.</span>
               </li>
             </ul>
           </div>
@@ -518,172 +632,184 @@ useHead({
       </div>
     </section>
 
-    <!-- Pricing -->
-    <section id="harga" class="border-t border-hairline bg-surface py-16 sm:py-20">
+    <!-- 6. Pricing Section (Figcraft Section 6) -->
+    <section id="harga" class="bg-surface py-16 sm:py-20">
       <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto">
-          <p class="text-xs font-bold uppercase tracking-widest text-secondary">Harga Transparan &amp; Ramah SPJ BOS</p>
-          <h2 class="mt-2 font-serif text-3xl font-medium text-ink">
-            Gratis Selamanya untuk Starter, atau Pro Sekolah Rp 299K Sekali Bayar.
+          <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">
+            Harga Transparan · Tanpa Langganan Bulanan
+          </p>
+          <h2 class="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+            Mulai Gratis, Upgrade Sekali Bayar untuk Selamanya
           </h2>
+          <p class="mt-2.5 text-sm text-ink-muted">
+            Dilengkapi kwitansi resmi PDF siap lampir untuk SPJ Dana BOS sekolah.
+          </p>
         </div>
 
-        <div class="mt-10 grid gap-6 md:grid-cols-2">
-          <!-- Starter Tier -->
-          <div class="rounded-2xl border border-hairline bg-surface p-7 flex flex-col justify-between">
+        <div class="mt-10 grid gap-6 md:grid-cols-2 items-stretch">
+          <!-- Starter -->
+          <div class="rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-ink">Starter Sekolah</h3>
-                <span class="rounded-full bg-canvas border border-hairline px-3 py-1 text-xs font-semibold text-ink">Gratis Selamanya</span>
+              <h3 class="text-xl font-bold text-ink">Starter</h3>
+              <p class="mt-1 text-xs text-ink-muted">Gratis selamanya · Cocok untuk uji coba &amp; sekolah kecil.</p>
+              <div class="mt-5 flex items-baseline gap-1.5 border-b border-hairline pb-5">
+                <span class="font-serif text-4xl font-bold text-ink">Rp 0</span>
+                <span class="text-xs text-ink-muted">/ selamanya</span>
               </div>
-              <div class="mt-4 flex items-baseline gap-1">
-                <span class="text-3xl font-extrabold text-ink">Rp 0</span>
-                <span class="text-sm text-ink-muted">/ selamanya</span>
-              </div>
-              <p class="mt-2 text-sm text-ink-muted">
-                Cocok untuk sekolah kecil atau uji coba portal resmi sebelum hari pengumuman.
-              </p>
-              <ul class="mt-6 space-y-3 text-sm text-ink">
+              <ul class="mt-5 space-y-3 text-xs sm:text-sm text-ink">
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Maksimal <strong>1 Event Aktif</strong> &amp; <strong>{{ freeLimit }} peserta</strong>/event</span>
+                  <Check class="h-4 w-4 text-secondary shrink-0 mt-0.5" />
+                  <span>Maksimal 1 Event Aktif</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Sudah termasuk <strong>Cetak Dokumen PDF A4 + QR Code</strong></span>
+                  <Check class="h-4 w-4 text-secondary shrink-0 mt-0.5" />
+                  <span>Hingga {{ freeLimit }} peserta per event</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Countdown terkunci server &amp; Import Excel 1-klik</span>
+                  <Check class="h-4 w-4 text-secondary shrink-0 mt-0.5" />
+                  <span>Jadwal buka otomatis &amp; unggah/unduh data Excel</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Footer standar <em>Powered by Kabary · Awanbeo</em></span>
+                  <Check class="h-4 w-4 text-secondary shrink-0 mt-0.5" />
+                  <span><strong>Termasuk cetak Dokumen PDF A4 + QR Code (standar)</strong></span>
+                </li>
+                <li class="flex items-start gap-2.5 text-ink-muted">
+                  <Check class="h-4 w-4 text-secondary shrink-0 mt-0.5" />
+                  <span>Footer: Powered by Kabary · Awanbeo</span>
                 </li>
               </ul>
             </div>
             <NuxtLink
               to="/register"
-              class="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-xl border border-primary bg-surface px-5 py-3 text-sm font-semibold text-primary hover:bg-primary-soft transition"
+              class="kb-btn mt-8 inline-flex min-h-[46px] items-center justify-center rounded-xl border border-primary bg-surface px-5 py-3 text-sm font-semibold text-primary hover:bg-primary-soft"
             >
-              Mulai Gratis Sekarang
+              Daftar Gratis Sekarang
             </NuxtLink>
           </div>
 
-          <!-- Pro Tier -->
-          <div class="rounded-2xl border-2 border-primary bg-surface p-7 shadow-lg flex flex-col justify-between relative">
+          <!-- Pro Sekolah -->
+          <div class="rounded-2xl border-2 border-primary bg-surface p-7 shadow-lg flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-ink">Pro Sekolah</h3>
-                <span class="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">Paling Populer</span>
-              </div>
-              <div class="mt-4 flex items-baseline gap-1">
-                <span class="text-3xl font-extrabold text-ink">Rp 299.000</span>
-                <span class="text-sm text-ink-muted">/ sekali bayar permanen</span>
-              </div>
-              <p class="mt-2 text-sm text-ink-muted">
-                Aktif permanen per akun sekolah untuk Kelulusan, SPMB/PPDB, dan Pembagian Kelas setiap tahun.
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
+                <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+                Paling Populer · Sekali Bayar Permanen
+              </span>
+              <h3 class="mt-3 text-xl font-bold text-ink">Pro Sekolah</h3>
+              <p class="mt-1 text-xs text-ink-muted">
+                Lisensi permanen per akun sekolah untuk semua event sepanjang tahun.
               </p>
-              <ul class="mt-6 space-y-3 text-sm text-ink">
+              <div class="mt-5 flex items-baseline gap-2 border-b border-hairline pb-5">
+                <span class="font-serif text-4xl font-bold text-primary">Rp 299.000</span>
+                <span class="text-xs text-ink-muted">sekali bayar · tanpa perpanjangan</span>
+              </div>
+              <ul class="mt-5 space-y-3 text-xs sm:text-sm text-ink">
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span><strong>Event &amp; Peserta Tanpa Batas</strong> (sesuai Fair Use)</span>
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span><strong>Event tanpa batas</strong> (Kelulusan, PPDB, Pembagian Kelas, dll.)</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Semua preset dokumen (<strong>SKL, SPMB, Kelas, Seleksi</strong>)</span>
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span><strong>Kuota peserta tanpa batas</strong> untuk seluruh angkatan</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span>Badge minimal profesional di halaman cetak &amp; portal</span>
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span>Semua format Dokumen Resmi + nomor surat otomatis per siswa</span>
                 </li>
                 <li class="flex items-start gap-2.5">
-                  <CheckCircle2 class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
-                  <span><strong>Kwitansi Resmi SPJ Dana BOS</strong> siap cetak</span>
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span>Tampilan bersih dengan label verifikasi resmi yang rapi</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span><strong>Kwitansi PDF Resmi siap lampir untuk SPJ Dana BOS</strong></span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <Check class="h-4 w-4 text-status-positive shrink-0 mt-0.5" />
+                  <span>Aktivasi kode lisensi instan via QRIS / Transfer Bank</span>
                 </li>
               </ul>
             </div>
             <NuxtLink
               to="/register"
-              class="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover transition"
+              class="kb-btn mt-8 inline-flex min-h-[46px] items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover"
             >
-              Daftar &amp; Aktifkan Pro Sekolah
+              Aktifkan Pro Sekolah — Rp 299K
             </NuxtLink>
           </div>
         </div>
 
         <!-- Optional Add-ons -->
-        <div class="mt-8 rounded-2xl border border-hairline bg-surface p-6">
-          <p class="text-xs font-bold uppercase tracking-wider text-accent">Add-on Opsional</p>
-          <div class="mt-3 grid gap-4 sm:grid-cols-3 text-xs text-ink-muted">
-            <div>
-              <p class="font-bold text-ink">White-Label &amp; Custom Domain</p>
-              <p class="mt-1">Gunakan domain resmi sekolah sendiri untuk portal pengumuman.</p>
+        <div class="mt-8 rounded-2xl border border-hairline bg-canvas p-6">
+          <p class="font-serif text-base font-bold text-ink">Add-on Opsional (Kapan Saja Dibutuhkan)</p>
+          <div class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div class="rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink">Domain Resmi Sekolah (Tanpa Label Kabary)</p>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
+                Pakai alamat web sekolah sendiri (mis. kelulusan.sekolah.sch.id) tanpa tulisan Kabary.
+              </p>
             </div>
-            <div>
-              <p class="font-bold text-ink">Paket Prestige / Perayaan</p>
-              <p class="mt-1">Tambahan foto gedung sekolah, foto Kepsek, dan animasi perayaan.</p>
+            <div class="rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink">Tampilan Perayaan &amp; Sambutan Kepsek</p>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
+                Amplop digital yang terbuka, ucapan selamat meriah, foto gedung &amp; sambutan Kepala Sekolah.
+              </p>
             </div>
-            <div>
-              <p class="font-bold text-ink">Jasa Setup Kilat (Rp 50K–100K/event)</p>
-              <p class="mt-1">Tim Awanbeo bantu rapikan Excel, kop surat, hingga portal siap tayang.</p>
+            <div class="rounded-xl border border-hairline bg-surface p-4">
+              <p class="text-xs font-bold text-ink">Jasa Terima Beres (Rp 50K–100K / acara)</p>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-ink-muted">
+                Tim Awanbeo bantu rapikan Excel, bersihkan latar tanda tangan/stempel hingga portal siap tayang.
+              </p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Final CTA Band (Figcraft Parity) -->
-    <section class="border-t border-hairline bg-canvas py-14 sm:py-16">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <div class="relative overflow-hidden rounded-3xl bg-primary px-6 py-10 text-center text-white shadow-lg sm:px-12 sm:py-12">
-          <!-- Subtle Brass Seal Geometric Ornament -->
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 240 240"
-            fill="none"
-            class="pointer-events-none absolute -right-12 -top-12 h-56 w-56 opacity-15"
+    <!-- 7. Full-Bleed Final CTA Band (Figcraft Section 7) -->
+    <section class="relative overflow-hidden bg-primary py-16 text-center text-white">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 240 240"
+        fill="none"
+        class="pointer-events-none absolute right-6 -top-10 h-60 w-60 opacity-15"
+      >
+        <circle cx="120" cy="120" r="96" stroke="#F7F5F0" stroke-width="1.5" stroke-dasharray="6 6" />
+        <circle cx="120" cy="120" r="68" stroke="#B45309" stroke-width="2" />
+        <circle cx="120" cy="120" r="40" stroke="#F7F5F0" stroke-width="1.5" />
+      </svg>
+
+      <div class="relative mx-auto max-w-3xl px-4 sm:px-6">
+        <h2 class="font-serif text-3xl font-semibold sm:text-4xl">
+          Siapkan Pengumuman Resmi Sekolah Anda Hari Ini
+        </h2>
+        <p class="mt-3 text-sm text-white/85">
+          Daftar gratis, coba langsung dengan contoh data sekolah, dan bagikan pengumuman dengan tenang.
+        </p>
+        <div class="mt-7">
+          <NuxtLink
+            to="/register"
+            class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-sm font-bold text-primary hover:bg-canvas shadow-sm"
           >
-            <circle cx="120" cy="120" r="96" stroke="#F7F5F0" stroke-width="1.5" stroke-dasharray="6 6" />
-            <circle cx="120" cy="120" r="68" stroke="#B45309" stroke-width="2" />
-            <circle cx="120" cy="120" r="40" stroke="#F7F5F0" stroke-width="1.5" />
-          </svg>
-
-          <h2 class="relative font-serif text-2xl font-medium sm:text-3xl">
-            Siapkan Pengumuman Resmi Sekolah Anda Hari Ini
-          </h2>
-          <p class="relative mx-auto mt-3 max-w-xl text-sm text-white/85 leading-relaxed">
-            Daftar gratis, coba langsung dengan contoh data sekolah, dan bagikan pengumuman dengan tenang.
-          </p>
-          <div class="relative mt-7 flex flex-wrap items-center justify-center gap-3">
-            <NuxtLink
-              to="/register"
-              class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-sm font-bold text-primary hover:bg-canvas shadow-sm"
-            >
-              <span>Buat Akun Sekolah Gratis</span>
-              <ArrowRight class="h-4 w-4" />
-            </NuxtLink>
-          </div>
+            <span>Buat Akun Sekolah Gratis</span>
+            <ArrowRight class="h-4 w-4" />
+          </NuxtLink>
         </div>
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="border-t border-hairline bg-surface py-10">
-      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-ink-muted sm:flex-row sm:px-6">
-        <div class="flex items-center gap-2">
+    <!-- 8. Dark Footer (Figcraft Shell/Footer) -->
+    <footer class="bg-ink py-7 text-white/75">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6">
+        <div class="flex items-center gap-2.5">
           <BrandMark :size="24" />
-          <p>
-            &copy; {{ new Date().getFullYear() }} Kabary by
-            <a href="https://awanbeo.my.id" target="_blank" class="font-semibold text-primary hover:underline">Awanbeo</a>.
-          </p>
+          <p>&copy; {{ new Date().getFullYear() }} Kabary by <strong class="text-white">Awanbeo</strong></p>
         </div>
-        <div class="flex flex-wrap items-center gap-4">
-          <NuxtLink to="/s/sdn-merdeka-01-demo" class="hover:text-primary">Demo Portal</NuxtLink>
-          <NuxtLink to="/privacy" class="hover:text-primary">Kebijakan Privasi</NuxtLink>
-          <NuxtLink to="/terms" class="hover:text-primary">Syarat &amp; Ketentuan</NuxtLink>
-          <NuxtLink to="/login" class="hover:text-primary">Dashboard Operator</NuxtLink>
-          <NuxtLink to="/admin" class="hover:text-primary">Admin</NuxtLink>
+        <div class="flex flex-wrap items-center gap-5">
+          <NuxtLink to="/privacy" class="hover:text-white transition">Kebijakan Privasi (UU PDP)</NuxtLink>
+          <NuxtLink to="/terms" class="hover:text-white transition">Syarat &amp; Ketentuan</NuxtLink>
+          <NuxtLink to="/verify/demo-skl-bima-0134567890" class="hover:text-white transition">Verifikasi QR</NuxtLink>
+          <NuxtLink to="/login" class="hover:text-white transition">Masuk Operator</NuxtLink>
         </div>
       </div>
     </footer>
