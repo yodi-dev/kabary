@@ -2,13 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary: #0F4C5C;
+  --color-primary-hover: #0B3A47;
+  --color-secondary: #1D6F72;
+  --color-accent: #B45309;
+  --color-accent-soft: #FEF3C7;
+  --color-canvas: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-border: #E2DDD4;
+  --color-ink: #0F252B;
+  --color-muted: #4A6168;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-canvas text-navy-900 font-sans antialiased selection:bg-navy-900 selection:text-white;
+    @apply bg-canvas text-ink font-sans antialiased selection:bg-primary selection:text-white;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -18,7 +36,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(14, 23, 36, 0.55);
+  background-color: rgba(15, 37, 43, 0.55);
   backdrop-filter: blur(3px);
   overflow: hidden;
   overscroll-behavior: contain;

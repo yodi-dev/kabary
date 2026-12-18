@@ -169,6 +169,46 @@ export function resetLocalDbForTests() {
   localDbPathUsed = null
 }
 
+async function ensureV2Columns(db: DbAdapter) {
+  const migrations: Array<{ table: string; column: string; ddl: string }> = [
+    { table: 'schools', column: 'org_type', ddl: "ALTER TABLE schools ADD COLUMN org_type TEXT NOT NULL DEFAULT 'SEKOLAH'" },
+    { table: 'schools', column: 'plan', ddl: "ALTER TABLE schools ADD COLUMN plan TEXT NOT NULL DEFAULT 'FREE'" },
+    { table: 'schools', column: 'pro_activated_at', ddl: 'ALTER TABLE schools ADD COLUMN pro_activated_at TEXT' },
+    { table: 'schools', column: 'pro_receipt_number', ddl: 'ALTER TABLE schools ADD COLUMN pro_receipt_number TEXT' },
+    { table: 'schools', column: 'addons_json', ddl: "ALTER TABLE schools ADD COLUMN addons_json TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'schools', column: 'custom_domain', ddl: 'ALTER TABLE schools ADD COLUMN custom_domain TEXT' },
+
+    { table: 'events', column: 'primary_key_label', ddl: "ALTER TABLE events ADD COLUMN primary_key_label TEXT NOT NULL DEFAULT 'NISN'" },
+    { table: 'events', column: 'secondary_key_mode', ddl: "ALTER TABLE events ADD COLUMN secondary_key_mode TEXT NOT NULL DEFAULT 'BIRTH_DATE'" },
+    { table: 'events', column: 'secondary_key_label', ddl: 'ALTER TABLE events ADD COLUMN secondary_key_label TEXT' },
+    { table: 'events', column: 'doc_template', ddl: "ALTER TABLE events ADD COLUMN doc_template TEXT NOT NULL DEFAULT 'SKL'" },
+    { table: 'events', column: 'doc_number_format', ddl: 'ALTER TABLE events ADD COLUMN doc_number_format TEXT' },
+    { table: 'events', column: 'prestige_config_json', ddl: 'ALTER TABLE events ADD COLUMN prestige_config_json TEXT' },
+
+    { table: 'students', column: 'access_code', ddl: 'ALTER TABLE students ADD COLUMN access_code TEXT' },
+    { table: 'students', column: 'doc_number', ddl: 'ALTER TABLE students ADD COLUMN doc_number TEXT' },
+    { table: 'students', column: 'row_order', ddl: 'ALTER TABLE students ADD COLUMN row_order INTEGER NOT NULL DEFAULT 0' },
+    { table: 'students', column: 'extra_fields_json', ddl: 'ALTER TABLE students ADD COLUMN extra_fields_json TEXT' },
+
+    { table: 'license_codes', column: 'scope', ddl: "ALTER TABLE license_codes ADD COLUMN scope TEXT NOT NULL DEFAULT 'PRO_ACCOUNT'" },
+    { table: 'license_codes', column: 'redeemed_school_id', ddl: 'ALTER TABLE license_codes ADD COLUMN redeemed_school_id TEXT' }
+  ]
+
+  const columnsByTable = new Map<string, Set<string>>()
+  for (const table of ['schools', 'events', 'students', 'license_codes']) {
+    const info = await db.prepare(`PRAGMA table_info(${table})`).all<{ name: string }>()
+    columnsByTable.set(table, new Set(info.results.map((col) => col.name)))
+  }
+
+  for (const item of migrations) {
+    const existing = columnsByTable.get(item.table)
+    if (existing && !existing.has(item.column)) {
+      await db.exec(item.ddl)
+      existing.add(item.column)
+    }
+  }
+}
+
 async function seedDemoSchoolIfMissing(db: DbAdapter) {
   const existing = await db
     .prepare('SELECT id FROM schools WHERE id = ?')
@@ -382,6 +422,7 @@ export async function getDb(event?: any): Promise<DbAdapter> {
   const cacheKey = cfDb || localDbInstance
   if (cacheKey && !initializedDbs.has(cacheKey)) {
     await db.exec(SCHEMA_SQL)
+    await ensureV2Columns(db)
     await seedDemoSchoolIfMissing(db)
     initializedDbs.add(cacheKey)
   }

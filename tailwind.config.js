@@ -16,9 +16,36 @@ export default {
         mono: ['"JetBrains Mono"', 'monospace']
       },
       colors: {
-        canvas: '#F8F4F3',
-        surface: '#FFFFFF',
-        hairline: '#E6E1DC',
+        canvas: 'var(--color-canvas)',
+        surface: 'var(--color-surface)',
+        hairline: 'var(--color-border)',
+        ink: {
+          DEFAULT: 'var(--color-ink)',
+          muted: 'var(--color-muted)'
+        },
+        primary: {
+          DEFAULT: 'var(--color-primary)',
+          hover: 'var(--color-primary-hover)',
+          soft: '#EDF5F6'
+        },
+        secondary: {
+          DEFAULT: 'var(--color-secondary)'
+        },
+        accent: {
+          DEFAULT: 'var(--color-accent)',
+          soft: 'var(--color-accent-soft)'
+        },
+        status: {
+          positive: '#047857',
+          'positive-bg': '#ECFDF5',
+          'positive-border': '#A7F3D0',
+          pending: '#B45309',
+          'pending-bg': '#FFFBEB',
+          'pending-border': '#FDE68A',
+          negative: '#BE123C',
+          'negative-bg': '#FFF1F2',
+          'negative-border': '#FECDD3'
+        },
         navy: {
           50: '#F0F4F9',
           100: '#DCE5F1',
