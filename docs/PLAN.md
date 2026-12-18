@@ -57,7 +57,7 @@ _Prototipe visual telah dibuat di Figcraft ([kabary-ui.figcraft](./design/kabary
 - [x] Desain layar **4. Dashboard Operator** (`/dashboard` & `/dashboard/events/[id]` 4-tab)
 - [x] Review & revisi prototipe bersama pemilik produk
 
-### Tahap 5 — Implementasi Vertical Slice Kabary v2 `[SEDANG BERJALAN]`
+### Tahap 5 — Implementasi Vertical Slice Kabary v2 `[SELESAI]`
 
 *Basis kode MVP sudah ada di repo (`pages/`, `server/`, `utils/`, `migrations/0001_init.sql`, `tests/kabary.test.ts`). Eksekusi dilakukan per irisan fitur (*vertical slice*) dari database sampai UI dan verifikasi tes, lalu di-commit sebelum lanjut ke slice berikutnya.*
 

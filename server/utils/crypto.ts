@@ -1,5 +1,15 @@
-import { getCookie, setCookie, deleteCookie, createError, type H3Event } from 'h3'
+import {
+  getCookie,
+  setCookie,
+  deleteCookie,
+  createError,
+  getHeader,
+  getRequestIP,
+  getRequestProtocol,
+  type H3Event
+} from 'h3'
 import { getDb } from './db'
+import { checkRateLimit } from './rateLimit'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -46,6 +56,58 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0
 }
 
+export function timingSafeStringEqual(a: string, b: string): boolean {
+  return timingSafeEqual(encoder.encode(a), encoder.encode(b))
+}
+
+export async function getPasswordVersion(passwordHash: string): Promise<string> {
+  return (await hashTokenSha256(passwordHash)).slice(0, 16)
+}
+
+const DEFAULT_DEV_SESSION_SECRET = 'kabary-dev-session-secret-change-in-production-32ch'
+const DEFAULT_DEV_ADMIN_SECRET = 'awanbeo-superadmin-changeme'
+
+function isProdRuntime(event: H3Event): boolean {
+  return process.env.NODE_ENV === 'production' || Boolean((event as any)?.context?.cloudflare?.env)
+}
+
+export function getValidatedSessionSecret(event: H3Event): string {
+  const config = useRuntimeConfig(event)
+  const secret = String(config.sessionSecret || '')
+  if (isProdRuntime(event) && (!secret || secret === DEFAULT_DEV_SESSION_SECRET)) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Konfigurasi NUXT_SESSION_SECRET belum diatur di produksi.'
+    })
+  }
+  return secret
+}
+
+export function requireAdminAuth(event: H3Event): void {
+  const ip = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
+  const rl = checkRateLimit(`admin:${ip}`, 20, 60_000)
+  if (!rl.allowed) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: `Terlalu banyak percobaan admin. Coba lagi dalam ${rl.retryAfterSeconds} detik.`
+    })
+  }
+
+  const config = useRuntimeConfig(event)
+  const expected = String(config.adminSecret || '')
+  if (isProdRuntime(event) && (!expected || expected === DEFAULT_DEV_ADMIN_SECRET)) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'Konfigurasi NUXT_ADMIN_SECRET belum diatur di produksi.'
+    })
+  }
+
+  const provided = getHeader(event, 'x-admin-secret') || ''
+  if (!provided || !expected || !timingSafeStringEqual(provided, expected)) {
+    throw createError({ statusCode: 401, statusMessage: 'Admin secret tidak valid.' })
+  }
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
   const keyMaterial = await globalThis.crypto.subtle.importKey(
@@ -88,7 +150,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   const derived = await globalThis.crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
-      salt,
+      salt: salt as BufferSource,
       iterations,
       hash: 'SHA-256'
     },
@@ -101,6 +163,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
 export interface SessionPayload {
   schoolId: string
   email: string
+  pwdSig?: string
   exp: number
 }
 
@@ -142,7 +205,7 @@ export async function verifySessionToken(
     const valid = await globalThis.crypto.subtle.verify(
       'HMAC',
       key,
-      fromBase64Url(sigB64),
+      fromBase64Url(sigB64) as BufferSource,
       encoder.encode(body)
     )
     if (!valid) return null
@@ -160,12 +223,15 @@ export async function verifySessionToken(
 export const SESSION_COOKIE_NAME = 'kabary_session'
 
 export function setSessionCookie(event: H3Event, token: string) {
+  const isHttps =
+    process.env.NODE_ENV === 'production' ||
+    getRequestProtocol(event, { xForwardedProto: true }) === 'https'
   setCookie(event, SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
     maxAge: 7 * 24 * 60 * 60,
-    secure: process.env.NODE_ENV === 'production'
+    secure: isHttps
   })
 }
 
@@ -201,22 +267,32 @@ export async function getAuthSchool(event: H3Event): Promise<AuthSchool | null> 
   const token = getCookie(event, SESSION_COOKIE_NAME)
   if (!token) return null
 
-  const config = useRuntimeConfig(event)
-  const payload = await verifySessionToken(token, config.sessionSecret)
+  const sessionSecret = getValidatedSessionSecret(event)
+  const payload = await verifySessionToken(token, sessionSecret)
   if (!payload) return null
 
   const db = await getDb(event)
-  const school = await db
+  const row = await db
     .prepare(
       `SELECT id, name, org_type, npsn, jenjang, kabupaten, provinsi, address,
               kop_header_1, kop_header_2, principal_name, principal_nip,
-              logo_url, signature_url, email, plan, pro_activated_at,
+              logo_url, signature_url, email, password_hash, plan, pro_activated_at,
               pro_receipt_number, addons_json, custom_domain, created_at
        FROM schools WHERE id = ?`
     )
     .bind(payload.schoolId)
-    .first<AuthSchool>()
+    .first<AuthSchool & { password_hash: string }>()
 
+  if (!row) return null
+
+  if (payload.pwdSig) {
+    const expectedSig = await getPasswordVersion(row.password_hash)
+    if (!timingSafeStringEqual(payload.pwdSig, expectedSig)) {
+      return null
+    }
+  }
+
+  const { password_hash: _passwordHash, ...school } = row
   return school
 }
 

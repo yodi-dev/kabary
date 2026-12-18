@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
     const obj = await r2Bucket.get(key)
     if (obj) {
       setHeader(event, 'Content-Type', obj.httpMetadata?.contentType || 'image/webp')
+      setHeader(event, 'X-Content-Type-Options', 'nosniff')
       setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable')
       return await obj.arrayBuffer()
     }
@@ -34,6 +35,7 @@ export default defineEventHandler(async (event) => {
   }
 
   setHeader(event, 'Content-Type', row.mime_type)
+  setHeader(event, 'X-Content-Type-Options', 'nosniff')
   setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable')
   return bytes
 })

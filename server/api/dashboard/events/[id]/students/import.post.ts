@@ -55,9 +55,16 @@ export default defineEventHandler(async (event) => {
 
   const mode = body?.mode === 'replace' ? 'replace' : 'upsert'
   const rawList = Array.isArray(body?.students) ? body.students : []
+  const MAX_IMPORT_ROWS = 2000
 
   if (rawList.length === 0) {
     throw createError({ statusCode: 400, statusMessage: 'Tidak ada data peserta yang dikirim.' })
+  }
+  if (rawList.length > MAX_IMPORT_ROWS) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: `Maksimal ${MAX_IMPORT_ROWS} baris per impor. Pecah file menjadi beberapa bagian jika lebih besar.`
+    })
   }
 
   // Server-side validation & deduplication
@@ -103,6 +110,12 @@ export default defineEventHandler(async (event) => {
 
   const cleanList = Array.from(cleanMap.values())
 
+  const { results: existingRows } = await db
+    .prepare('SELECT nisn FROM students WHERE event_id = ?')
+    .bind(eventId)
+    .all<{ nisn: string }>()
+  const existingSet = new Set(existingRows.map((r) => r.nisn))
+
   // Enforce Freemium quota
   if (!isAccountPro(school.plan, evt.plan)) {
     if (mode === 'replace') {
@@ -113,11 +126,7 @@ export default defineEventHandler(async (event) => {
         })
       }
     } else {
-      const { results: existingRows } = await db
-        .prepare('SELECT nisn FROM students WHERE event_id = ?')
-        .bind(eventId)
-        .all<{ nisn: string }>()
-      const mergedSet = new Set(existingRows.map((r) => r.nisn))
+      const mergedSet = new Set(existingSet)
       for (const s of cleanList) mergedSet.add(s.nisn)
 
       if (mergedSet.size > freeLimit) {
@@ -129,18 +138,36 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  if (mode === 'replace') {
-    await db.prepare('DELETE FROM students WHERE event_id = ?').bind(eventId).run()
-  }
-
   let inserted = 0
   let updated = 0
+  const upsertStmt = db.prepare(
+    `INSERT INTO students (
+      id, event_id, nisn, birth_date, birth_place, access_code, name,
+      class_name, exam_number, status, average_score, grades_json,
+      custom_note, doc_number, row_order, extra_fields_json, verify_token, checked_count
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    ON CONFLICT(event_id, nisn) DO UPDATE SET
+      birth_date = excluded.birth_date,
+      birth_place = excluded.birth_place,
+      access_code = excluded.access_code,
+      name = excluded.name,
+      class_name = excluded.class_name,
+      exam_number = excluded.exam_number,
+      status = excluded.status,
+      average_score = excluded.average_score,
+      grades_json = excluded.grades_json,
+      custom_note = excluded.custom_note,
+      doc_number = excluded.doc_number,
+      row_order = excluded.row_order,
+      extra_fields_json = excluded.extra_fields_json`
+  )
 
-  for (const s of cleanList) {
-    const existing = await db
-      .prepare('SELECT id FROM students WHERE event_id = ? AND nisn = ?')
-      .bind(eventId, s.nisn)
-      .first<{ id: string }>()
+  const statements = cleanList.map((s) => {
+    if (mode === 'upsert' && existingSet.has(s.nisn)) {
+      updated++
+    } else {
+      inserted++
+    }
 
     const gradesJson = s.grades && s.grades.length > 0 ? JSON.stringify(s.grades) : null
     const extraFieldsJson =
@@ -150,63 +177,38 @@ export default defineEventHandler(async (event) => {
         ? Number(s.averageScore)
         : null
 
-    if (existing) {
-      await db
-        .prepare(
-          `UPDATE students SET
-            birth_date = ?, birth_place = ?, access_code = ?, name = ?, class_name = ?,
-            exam_number = ?, status = ?, average_score = ?, grades_json = ?,
-            custom_note = ?, doc_number = ?, row_order = ?, extra_fields_json = ?
-           WHERE id = ?`
-        )
-        .bind(
-          s.birthDate,
-          s.birthPlace?.trim() || null,
-          s.accessCode || null,
-          s.name,
-          s.className?.trim() || null,
-          s.examNumber?.trim() || null,
-          s.status,
-          avgScore,
-          gradesJson,
-          s.customNote?.trim() || null,
-          s.docNumber?.trim() || null,
-          s.rowOrder,
-          extraFieldsJson,
-          existing.id
-        )
-        .run()
-      updated++
-    } else {
-      await db
-        .prepare(
-          `INSERT INTO students (
-            id, event_id, nisn, birth_date, birth_place, access_code, name,
-            class_name, exam_number, status, average_score, grades_json,
-            custom_note, doc_number, row_order, extra_fields_json, verify_token, checked_count
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
-        )
-        .bind(
-          generateId('stu'),
-          eventId,
-          s.nisn,
-          s.birthDate,
-          s.birthPlace?.trim() || null,
-          s.accessCode || null,
-          s.name,
-          s.className?.trim() || null,
-          s.examNumber?.trim() || null,
-          s.status,
-          avgScore,
-          gradesJson,
-          s.customNote?.trim() || null,
-          s.docNumber?.trim() || null,
-          s.rowOrder,
-          extraFieldsJson,
-          generateVerifyToken()
-        )
-        .run()
-      inserted++
+    return upsertStmt.bind(
+      generateId('stu'),
+      eventId,
+      s.nisn,
+      s.birthDate,
+      s.birthPlace?.trim() || null,
+      s.accessCode || null,
+      s.name,
+      s.className?.trim() || null,
+      s.examNumber?.trim() || null,
+      s.status,
+      avgScore,
+      gradesJson,
+      s.customNote?.trim() || null,
+      s.docNumber?.trim() || null,
+      s.rowOrder,
+      extraFieldsJson,
+      generateVerifyToken()
+    )
+  })
+
+  const CHUNK_SIZE = 100
+  if (mode === 'replace') {
+    const deleteStmt = db.prepare('DELETE FROM students WHERE event_id = ?').bind(eventId)
+    const firstChunk = statements.slice(0, CHUNK_SIZE)
+    await db.batch([deleteStmt, ...firstChunk])
+    for (let i = CHUNK_SIZE; i < statements.length; i += CHUNK_SIZE) {
+      await db.batch(statements.slice(i, i + CHUNK_SIZE))
+    }
+  } else {
+    for (let i = 0; i < statements.length; i += CHUNK_SIZE) {
+      await db.batch(statements.slice(i, i + CHUNK_SIZE))
     }
   }
 

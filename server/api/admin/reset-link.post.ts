@@ -1,14 +1,11 @@
-import { defineEventHandler, getHeader, readBody, createError } from 'h3'
+import { defineEventHandler, readBody, createError } from 'h3'
+import { requireAdminAuth } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
 import { createPasswordResetToken } from '~/server/utils/passwordReset'
 
 export default defineEventHandler(async (event) => {
-  const secret = getHeader(event, 'x-admin-secret') || ''
+  requireAdminAuth(event)
   const config = useRuntimeConfig(event)
-
-  if (!secret || secret !== config.adminSecret) {
-    throw createError({ statusCode: 401, statusMessage: 'Admin secret tidak valid.' })
-  }
 
   const body = await readBody<{ schoolId?: string }>(event)
   const schoolId = body?.schoolId?.trim() || ''

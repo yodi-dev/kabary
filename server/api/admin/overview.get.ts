@@ -1,13 +1,9 @@
 import { defineEventHandler, getHeader, createError } from 'h3'
+import { requireAdminAuth } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
 
 export default defineEventHandler(async (event) => {
-  const secret = getHeader(event, 'x-admin-secret') || ''
-  const config = useRuntimeConfig(event)
-
-  if (!secret || secret !== config.adminSecret) {
-    throw createError({ statusCode: 401, statusMessage: 'Admin secret tidak valid.' })
-  }
+  requireAdminAuth(event)
 
   const db = await getDb(event)
 

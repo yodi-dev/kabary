@@ -17,7 +17,9 @@ import {
   generateId,
   generateRandomCode,
   generateVerifyToken,
-  hashTokenSha256
+  hashTokenSha256,
+  timingSafeStringEqual,
+  getPasswordVersion
 } from '../server/utils/crypto'
 import { getDb, resetLocalDbForTests } from '../server/utils/db'
 import {
@@ -594,6 +596,7 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     await expect(
       getPublicDocumentByToken(db, 'vtok_dp1', { baseUrl: 'https://kabary.awanbeo.my.id' })
     ).rejects.toThrow()
+    await expect(verifyPublicDocumentToken(db, 'vtok_dp1')).rejects.toThrow()
 
     const proDoc = await getPublicDocumentByToken(db, 'vtok_dp1', {
       preview: 'prev_dp',
@@ -602,5 +605,71 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     expect(proDoc.isPro).toBe(true)
     expect(proDoc.event.docHeading).toBe('BUKTI DITERIMA SELEKSI SPMB / PPDB')
     expect(proDoc.event.docNumber).toBe('422/KHUSUS/099')
+
+    // Archived event blocked from QR verification even if announcement_at is in the past
+    await db.prepare(`UPDATE events SET status = 'ARCHIVED' WHERE id = 'evt_doc_free'`).run()
+    await expect(verifyPublicDocumentToken(db, 'vtok_df1')).rejects.toThrow()
+  })
+
+  it('supports timingSafeStringEqual, password version rotation on reset, and atomic db.batch upsert', async () => {
+    expect(timingSafeStringEqual('secret-abc', 'secret-abc')).toBe(true)
+    expect(timingSafeStringEqual('secret-abc', 'secret-xyz')).toBe(false)
+    expect(timingSafeStringEqual('short', 'longer-string')).toBe(false)
+
+    const hashA = await hashPassword('PasswordAwal123!')
+    const hashB = await hashPassword('PasswordBaru456!')
+    const verA = await getPasswordVersion(hashA)
+    const verB = await getPasswordVersion(hashB)
+    expect(verA).toHaveLength(16)
+    expect(verA).not.toBe(verB)
+
+    const db = await getDb()
+    const now = new Date().toISOString()
+    const past = new Date(Date.now() - 60_000).toISOString()
+
+    await db
+      .prepare(
+        `INSERT INTO schools (id, name, email, password_hash, plan, created_at)
+         VALUES ('sch_batch', 'SMP Batch', 'batch@smp.id', ?, 'PRO', ?)`
+      )
+      .bind(hashA, now)
+      .run()
+
+    await db
+      .prepare(
+        `INSERT INTO events (id, school_id, slug, title, academic_year, announcement_at, preview_token, status, plan, created_at)
+         VALUES ('evt_batch', 'sch_batch', 'smp-batch', 'Kelulusan', '2025/2026', ?, 'prev_b', 'PUBLISHED', 'PRO', ?)`
+      )
+      .bind(past, now)
+      .run()
+
+    const upsert = db.prepare(
+      `INSERT INTO students (
+        id, event_id, nisn, birth_date, name, status, row_order, verify_token, checked_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+      ON CONFLICT(event_id, nisn) DO UPDATE SET
+        name = excluded.name,
+        status = excluded.status,
+        row_order = excluded.row_order`
+    )
+
+    await db.batch([
+      upsert.bind('stu_b1', 'evt_batch', '0011', '2012-01-01', 'Siswa Satu', 'LULUS', 1, 'tok_b1'),
+      upsert.bind('stu_b2', 'evt_batch', '0022', '2012-01-02', 'Siswa Dua', 'DITUNDA', 2, 'tok_b2')
+    ])
+
+    // Upsert update preserves verify_token
+    await db.batch([
+      upsert.bind('stu_b2_new', 'evt_batch', '0022', '2012-01-02', 'Siswa Dua Revisi', 'LULUS', 2, 'tok_b2_new')
+    ])
+
+    const updatedRow = await db
+      .prepare('SELECT name, status, verify_token FROM students WHERE event_id = ? AND nisn = ?')
+      .bind('evt_batch', '0022')
+      .first<{ name: string; status: string; verify_token: string }>()
+
+    expect(updatedRow?.name).toBe('Siswa Dua Revisi')
+    expect(updatedRow?.status).toBe('LULUS')
+    expect(updatedRow?.verify_token).toBe('tok_b2')
   })
 })

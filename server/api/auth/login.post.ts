@@ -1,6 +1,12 @@
 import { defineEventHandler, readBody, createError, getRequestIP } from 'h3'
 import { getDb } from '~/server/utils/db'
-import { setSessionCookie, signSessionToken, verifyPassword } from '~/server/utils/crypto'
+import {
+  getPasswordVersion,
+  getValidatedSessionSecret,
+  setSessionCookie,
+  signSessionToken,
+  verifyPassword
+} from '~/server/utils/crypto'
 import { checkRateLimit } from '~/server/utils/rateLimit'
 
 export default defineEventHandler(async (event) => {
@@ -36,8 +42,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Email atau kata sandi salah.' })
   }
 
-  const config = useRuntimeConfig(event)
-  const token = await signSessionToken({ schoolId: school.id, email: school.email }, config.sessionSecret)
+  const sessionSecret = getValidatedSessionSecret(event)
+  const pwdSig = await getPasswordVersion(school.password_hash)
+  const token = await signSessionToken(
+    { schoolId: school.id, email: school.email, pwdSig },
+    sessionSecret
+  )
   setSessionCookie(event, token)
 
   return {

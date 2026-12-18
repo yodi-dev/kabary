@@ -96,6 +96,15 @@ export interface SendResetEmailOptions {
   mailFrom: string
 }
 
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export async function sendResetEmailViaProvider(
   opts: SendResetEmailOptions
 ): Promise<'email' | 'admin_manual'> {
@@ -110,15 +119,18 @@ export async function sendResetEmailViaProvider(
     'Jika Anda tidak meminta reset kata sandi, abaikan email ini.'
   ].join('\n')
 
+  const safeSchoolName = escapeHtml(opts.schoolName)
+  const safeResetUrl = escapeHtml(opts.resetUrl)
+
   const htmlBody = `
     <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#0F252B;line-height:1.6;">
       <h2 style="color:#0F4C5C;margin-bottom:8px;">Reset Kata Sandi Kabary</h2>
-      <p>Halo Operator <strong>${opts.schoolName}</strong>,</p>
+      <p>Halo Operator <strong>${safeSchoolName}</strong>,</p>
       <p>Kami menerima permintaan untuk mengatur ulang kata sandi akun sekolah Anda. Tautan ini berlaku selama <strong>30 menit</strong> dan hanya dapat dipakai satu kali.</p>
       <p style="margin:24px 0;">
-        <a href="${opts.resetUrl}" style="display:inline-block;background:#0F4C5C;color:#FFFFFF;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Atur Ulang Kata Sandi</a>
+        <a href="${safeResetUrl}" style="display:inline-block;background:#0F4C5C;color:#FFFFFF;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Atur Ulang Kata Sandi</a>
       </p>
-      <p style="font-size:13px;color:#4A6168;">Atau salin tautan ini ke browser Anda:<br>${opts.resetUrl}</p>
+      <p style="font-size:13px;color:#4A6168;">Atau salin tautan ini ke browser Anda:<br>${safeResetUrl}</p>
       <hr style="border:none;border-top:1px solid #E2DDD4;margin:20px 0;">
       <p style="font-size:12px;color:#4A6168;">Jika Anda tidak merasa meminta reset kata sandi, silakan abaikan email ini.</p>
     </div>

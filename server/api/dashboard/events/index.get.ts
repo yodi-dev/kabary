@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       `SELECT e.*,
               COUNT(s.id) AS total_students,
               SUM(CASE WHEN s.checked_count > 0 THEN 1 ELSE 0 END) AS checked_students,
-              SUM(CASE WHEN s.status = 'LULUS' THEN 1 ELSE 0 END) AS graduated_students
+              SUM(CASE WHEN s.status IN ('LULUS', 'DITERIMA', 'LOLOS', 'TERDAFTAR') THEN 1 ELSE 0 END) AS graduated_students
        FROM events e
        LEFT JOIN students s ON s.event_id = e.id
        WHERE e.school_id = ?

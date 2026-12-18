@@ -207,7 +207,7 @@ export async function verifyPublicDocumentToken(db: DbAdapter, token: string) {
     .prepare(
       `SELECT st.nisn, st.name, st.class_name, st.status AS student_status,
               st.doc_number, st.row_order, st.verify_token,
-              ev.title AS event_title, ev.academic_year, ev.timezone, ev.status AS event_status,
+              ev.title AS event_title, ev.academic_year, ev.announcement_at, ev.timezone, ev.status AS event_status,
               ev.doc_template, ev.doc_number_format, ev.primary_key_label,
               ev.skl_number_format, ev.skl_issue_place_date, ev.plan, ev.slug,
               sc.name AS school_name, sc.npsn, sc.jenjang, sc.kabupaten, sc.logo_url,
@@ -224,11 +224,20 @@ export async function verifyPublicDocumentToken(db: DbAdapter, token: string) {
   if (
     !row ||
     row.event_status === 'DRAFT' ||
+    row.event_status === 'ARCHIVED' ||
     !POSITIVE_STATUSES.includes(studentStatus)
   ) {
     throw createError({
       statusCode: 404,
       statusMessage: 'Dokumen tidak valid atau tidak terdaftar di sistem verifikasi Kabary.'
+    })
+  }
+
+  const announcementMs = Date.parse(row.announcement_at)
+  if (Number.isNaN(announcementMs) || Date.now() < announcementMs) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Dokumen resmi belum dapat diverifikasi sebelum jadwal rilis.'
     })
   }
 

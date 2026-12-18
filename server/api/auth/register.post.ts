@@ -1,15 +1,27 @@
-import { defineEventHandler, readBody, createError } from 'h3'
+import { defineEventHandler, readBody, createError, getRequestIP } from 'h3'
 import { getDb } from '~/server/utils/db'
 import {
   generateId,
   generateVerifyToken,
+  getPasswordVersion,
+  getValidatedSessionSecret,
   hashPassword,
   setSessionCookie,
   signSessionToken
 } from '~/server/utils/crypto'
+import { checkRateLimit } from '~/server/utils/rateLimit'
 import { slugifySchoolText } from '~/utils/studentImport'
 
 export default defineEventHandler(async (event) => {
+  const ip = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
+  const rl = checkRateLimit(`register:${ip}`, 5, 60_000)
+  if (!rl.allowed) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: `Terlalu banyak percobaan pendaftaran. Coba lagi dalam ${rl.retryAfterSeconds} detik.`
+    })
+  }
+
   const body = await readBody<{
     schoolName?: string
     orgType?: string
@@ -110,8 +122,9 @@ export default defineEventHandler(async (event) => {
     )
     .run()
 
-  const config = useRuntimeConfig(event)
-  const token = await signSessionToken({ schoolId, email }, config.sessionSecret)
+  const sessionSecret = getValidatedSessionSecret(event)
+  const pwdSig = await getPasswordVersion(passwordHash)
+  const token = await signSessionToken({ schoolId, email, pwdSig }, sessionSecret)
   setSessionCookie(event, token)
 
   return {

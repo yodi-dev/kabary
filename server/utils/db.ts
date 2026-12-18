@@ -16,6 +16,7 @@ export interface DbBoundStatement {
 export interface DbAdapter {
   prepare(sql: string): DbPreparedStatement
   exec(sql: string): Promise<void>
+  batch(statements: DbBoundStatement[]): Promise<void>
 }
 
 interface NodeSqliteStatement {
@@ -44,7 +45,8 @@ function wrapCloudflareD1(d1: any): DbAdapter {
       return {
         bind(...params: unknown[]): DbBoundStatement {
           const bound = stmt.bind(...normalizeParams(params))
-          return {
+          const wrapper: DbBoundStatement & { _rawD1?: unknown } = {
+            _rawD1: bound,
             async first<T>() {
               const row = await bound.first()
               return (row ?? null) as T | null
@@ -58,6 +60,7 @@ function wrapCloudflareD1(d1: any): DbAdapter {
               return { success: Boolean(res?.success ?? true), meta: res?.meta }
             }
           }
+          return wrapper
         },
         async first<T>() {
           const row = await stmt.first()
@@ -75,6 +78,17 @@ function wrapCloudflareD1(d1: any): DbAdapter {
     },
     async exec(sql: string) {
       await d1.exec(sql)
+    },
+    async batch(statements: DbBoundStatement[]) {
+      if (statements.length === 0) return
+      const rawStmts = statements.map((s) => (s as any)._rawD1).filter(Boolean)
+      if (rawStmts.length !== statements.length) {
+        for (const s of statements) {
+          await s.run()
+        }
+        return
+      }
+      await d1.batch(rawStmts)
     }
   }
 }
@@ -117,7 +131,10 @@ function wrapNodeSqlite(sqliteDb: NodeSqliteDatabase): DbAdapter {
       return {
         bind(...params: unknown[]): DbBoundStatement {
           const clean = normalizeParams(params)
-          return {
+          const wrapper: DbBoundStatement & { _runSync?: () => void } = {
+            _runSync() {
+              stmt.run(...clean)
+            },
             async first<T>() {
               const row = stmt.get(...clean)
               return (row ?? null) as T | null
@@ -137,6 +154,7 @@ function wrapNodeSqlite(sqliteDb: NodeSqliteDatabase): DbAdapter {
               }
             }
           }
+          return wrapper
         },
         async first<T>() {
           const row = stmt.get()
@@ -160,6 +178,24 @@ function wrapNodeSqlite(sqliteDb: NodeSqliteDatabase): DbAdapter {
     },
     async exec(sql: string) {
       sqliteDb.exec(sql)
+    },
+    async batch(statements: DbBoundStatement[]) {
+      if (statements.length === 0) return
+      sqliteDb.exec('BEGIN')
+      try {
+        for (const s of statements) {
+          const syncFn = (s as any)._runSync
+          if (typeof syncFn === 'function') {
+            syncFn()
+          } else {
+            await s.run()
+          }
+        }
+        sqliteDb.exec('COMMIT')
+      } catch (err) {
+        sqliteDb.exec('ROLLBACK')
+        throw err
+      }
     }
   }
 }

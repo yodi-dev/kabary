@@ -2,6 +2,17 @@ import { defineEventHandler, readBody, createError } from 'h3'
 import { requireAuthSchool } from '~/server/utils/crypto'
 import { getDb } from '~/server/utils/db'
 
+function sanitizeMediaUrl(raw: string | null | undefined, fallback: string | null): string | null {
+  if (raw === undefined) return fallback
+  if (raw === null) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (trimmed.includes('..') || (!trimmed.startsWith('/api/media/') && !trimmed.startsWith('/images/'))) {
+    throw createError({ statusCode: 400, statusMessage: 'URL logo atau tanda tangan tidak valid.' })
+  }
+  return trimmed
+}
+
 export default defineEventHandler(async (event) => {
   const school = await requireAuthSchool(event)
   const body = await readBody<{
@@ -24,6 +35,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Nama sekolah minimal 3 karakter.' })
   }
 
+  const logoUrl = sanitizeMediaUrl(body?.logo_url, school.logo_url)
+  const signatureUrl = sanitizeMediaUrl(body?.signature_url, school.signature_url)
+
   const db = await getDb(event)
   await db
     .prepare(
@@ -44,8 +58,8 @@ export default defineEventHandler(async (event) => {
       body?.kop_header_2?.trim() || null,
       body?.principal_name?.trim() || null,
       body?.principal_nip?.trim() || null,
-      body?.logo_url !== undefined ? body.logo_url : school.logo_url,
-      body?.signature_url !== undefined ? body.signature_url : school.signature_url,
+      logoUrl,
+      signatureUrl,
       school.id
     )
     .run()

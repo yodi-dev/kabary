@@ -31,10 +31,15 @@ export default defineEventHandler(async (event) => {
 
   const r2Bucket = (event as any)?.context?.cloudflare?.env?.BUCKET
   if (r2Bucket) {
-    const binary = atob(rawB64)
-    const bytes = new Uint8Array(binary.length)
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i)
+    let bytes: Uint8Array
+    try {
+      const binary = atob(rawB64)
+      bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i)
+      }
+    } catch {
+      throw createError({ statusCode: 400, statusMessage: 'Data gambar base64 tidak valid.' })
     }
     await r2Bucket.put(key, bytes, {
       httpMetadata: { contentType: mimeType }
