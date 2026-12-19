@@ -8,6 +8,7 @@ import {
   Search,
   AlertTriangle,
   FileDown,
+  Clock,
   Menu,
   X
 } from 'lucide-vue-next'
@@ -131,7 +132,31 @@ const SIM_RECORDS: Record<string, SimStudent> = {
   }
 }
 
+const simMode = ref<'result' | 'countdown'>('result')
 const simResult = ref<SimStudent>(SIM_RECORDS['0098412573'])
+const simCountdownSec = ref(2 * 86400 + 4 * 3600 + 18 * 60 + 42)
+let simTimer: ReturnType<typeof setInterval> | null = null
+
+const simCountdownParts = computed(() => {
+  const total = Math.max(0, simCountdownSec.value)
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  return { days, hours, minutes, seconds }
+})
+
+onMounted(() => {
+  simTimer = setInterval(() => {
+    if (simCountdownSec.value > 0) {
+      simCountdownSec.value -= 1
+    }
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (simTimer) clearInterval(simTimer)
+})
 
 function runSimCheck() {
   simError.value = ''
@@ -141,6 +166,7 @@ function runSimCheck() {
     simError.value = 'Data tidak cocok. Gunakan NISN 0098412573 atau 0098412574 dengan Tanggal Lahir 14/08/2011.'
     return
   }
+  simMode.value = 'result'
   simResult.value = match
 }
 
@@ -148,7 +174,13 @@ function fillSimPreset(nisn: string) {
   simNisn.value = nisn
   simBirthDate.value = '2011-08-14'
   simError.value = ''
+  simMode.value = 'result'
   simResult.value = SIM_RECORDS[nisn]
+}
+
+function showSimCountdown() {
+  simError.value = ''
+  simMode.value = 'countdown'
 }
 </script>
 
@@ -240,12 +272,12 @@ function fillSimPreset(nisn: string) {
               <span>Portal Pengumuman Resmi &amp; SKL Digital</span>
             </div>
 
-            <h1 class="font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl md:text-[52px] md:leading-[1.1]">
-              Bagikan Kabar Kelulusan &amp; SKL Resmi Sekolah, Tanpa Antre dan Tanpa Bocor Data.
+            <h1 class="font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl md:text-[52px] md:leading-[1.08] [text-wrap:balance]">
+              Umumkan Kelulusan Resmi, Tanpa Antre.
             </h1>
 
-            <p class="mt-5 text-base leading-relaxed text-ink-muted sm:text-lg max-w-xl">
-              Unggah Excel dari Dapodik, kunci jam buka pengumuman, dan biarkan wali murid mengunduh SKL ber-QR Code langsung dari HP.
+            <p class="mt-5 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg [text-wrap:pretty]">
+              Unggah Excel, kunci jam rilis otomatis, dan bagikan SKL ber-QR Code langsung ke HP wali murid.
             </p>
 
             <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
@@ -676,7 +708,7 @@ function fillSimPreset(nisn: string) {
                   <button
                     type="button"
                     :class="
-                      simResult.nisn === '0098412573'
+                      simMode === 'result' && simResult.nisn === '0098412573'
                         ? 'bg-primary text-white border-primary'
                         : 'bg-canvas text-ink border-hairline hover:border-primary hover:text-primary'
                     "
@@ -688,7 +720,7 @@ function fillSimPreset(nisn: string) {
                   <button
                     type="button"
                     :class="
-                      simResult.nisn === '0098412574'
+                      simMode === 'result' && simResult.nisn === '0098412574'
                         ? 'bg-primary text-white border-primary'
                         : 'bg-canvas text-ink border-hairline hover:border-primary hover:text-primary'
                     "
@@ -697,14 +729,93 @@ function fillSimPreset(nisn: string) {
                   >
                     0098412574 (Ditunda)
                   </button>
+                  <button
+                    type="button"
+                    :class="
+                      simMode === 'countdown'
+                        ? 'bg-accent text-white border-accent'
+                        : 'bg-canvas text-ink border-hairline hover:border-accent hover:text-accent'
+                    "
+                    class="kb-btn inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold"
+                    @click="showSimCountdown"
+                  >
+                    <Clock class="h-3 w-3" />
+                    Demo Countdown
+                  </button>
                 </div>
               </div>
             </div>
 
-            <!-- Right: Amplop Kabar Result Card (mirrors /s/[slug] modal) -->
+            <!-- Right: Amplop Kabar Result Card / Countdown Preview (mirrors /s/[slug]) -->
             <div class="flex flex-col">
               <Transition name="kb-swap" mode="out-in">
                 <div
+                  v-if="simMode === 'countdown'"
+                  key="countdown"
+                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 text-center shadow-sm transition-shadow duration-200 hover:shadow-md space-y-5"
+                >
+                  <div class="my-auto space-y-4">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                      <Clock class="h-6 w-6" />
+                    </div>
+                    <div class="inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-status-pending-bg px-3 py-1 text-[11px] font-semibold text-status-pending">
+                      <span class="relative flex h-2 w-2">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
+                        <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+                      </span>
+                      <span>Terkunci Jam Server (WIB)</span>
+                    </div>
+                    <div>
+                      <h3 class="font-serif text-xl font-semibold text-ink">Pengumuman Belum Dibuka</h3>
+                      <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                        Portal akan terbuka otomatis sesuai jadwal resmi sekolah. Sebelum waktu tiba, formulir &amp; data siswa terkunci sepenuhnya di server.
+                      </p>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 sm:gap-3 pt-1">
+                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
+                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.days).padStart(2, '0') }}</span>
+                        <span class="text-[10px] font-semibold uppercase text-ink-muted">Hari</span>
+                      </div>
+                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
+                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.hours).padStart(2, '0') }}</span>
+                        <span class="text-[10px] font-semibold uppercase text-ink-muted">Jam</span>
+                      </div>
+                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
+                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.minutes).padStart(2, '0') }}</span>
+                        <span class="text-[10px] font-semibold uppercase text-ink-muted">Menit</span>
+                      </div>
+                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
+                        <span class="block font-mono tabular-nums text-2xl font-bold text-status-negative sm:text-3xl">{{ String(simCountdownParts.seconds).padStart(2, '0') }}</span>
+                        <span class="text-[10px] font-semibold uppercase text-ink-muted">Detik</span>
+                      </div>
+                    </div>
+
+                    <p class="rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-ink-muted">
+                      Jadwal simulasi: <span class="font-semibold text-ink">Senin, 1 Juni 2026 · 10.00 WIB</span>
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2.5 border-t border-hairline pt-4">
+                    <button
+                      type="button"
+                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
+                      @click="fillSimPreset('0098412573')"
+                    >
+                      <span>Lihat Contoh Hasil Lulus</span>
+                    </button>
+                    <NuxtLink
+                      to="/s/sdn-merdeka-01-demo"
+                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                    >
+                      <FileDown class="h-4 w-4" />
+                      <span>Coba Portal &amp; SKL Asli</span>
+                    </NuxtLink>
+                  </div>
+                </div>
+
+                <div
+                  v-else
                   :key="simResult.nisn"
                   class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md space-y-4"
                 >
@@ -787,16 +898,10 @@ function fillSimPreset(nisn: string) {
                   <div class="flex flex-wrap gap-2.5 border-t border-hairline pt-4">
                     <NuxtLink
                       to="/s/sdn-merdeka-01-demo"
-                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                      class="kb-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
                     >
                       <FileDown class="h-4 w-4" />
                       <span>Coba Portal &amp; SKL Asli</span>
-                    </NuxtLink>
-                    <NuxtLink
-                      to="/s/smpn-nusantara-countdown-demo"
-                      class="kb-btn inline-flex min-h-[44px] items-center justify-center rounded-xl border border-hairline bg-surface px-4 py-2.5 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
-                    >
-                      Demo Countdown
                     </NuxtLink>
                   </div>
                 </div>
