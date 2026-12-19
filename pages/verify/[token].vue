@@ -27,14 +27,22 @@ useSeoMeta({
 <template>
   <div class="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12 text-ink">
     <div class="w-full max-w-md rounded-3xl border border-hairline border-t-4 border-t-accent bg-surface p-6 sm:p-7 shadow-[0_8px_24px_-8px_rgba(15,37,43,0.08)]">
-      <div class="mb-5 flex items-center justify-between border-b border-hairline pb-4">
-        <div class="flex items-center gap-2.5">
-          <BrandMark :size="30" />
+      <div class="mb-5 flex items-center justify-between gap-3 border-b border-hairline pb-4">
+        <NuxtLink to="/" class="flex items-center gap-2.5 group">
+          <BrandMark :size="30" class="transition-transform duration-200 group-hover:scale-105" />
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-secondary">Verifikasi Digital</p>
-            <p class="text-sm font-bold text-ink">Kabary by Awanbeo</p>
+            <p class="text-sm font-bold text-ink group-hover:text-primary transition-colors">Kabary by Awanbeo</p>
           </div>
-        </div>
+        </NuxtLink>
+
+        <NuxtLink
+          to="/"
+          class="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-hairline bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft hover:text-primary transition"
+        >
+          <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Beranda</span>
+        </NuxtLink>
       </div>
 
       <div v-if="pending && !data" class="text-center py-8">
@@ -114,10 +122,17 @@ useSeoMeta({
           </div>
         </dl>
 
-        <div class="mt-6 border-t border-hairline pt-4 text-center">
+        <div class="mt-6 flex flex-col gap-2.5 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <NuxtLink
+            to="/"
+            class="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft hover:text-primary transition"
+          >
+            <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kembali ke Beranda</span>
+          </NuxtLink>
           <NuxtLink
             :to="`/s/${data.document.portalSlug}`"
-            class="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            class="inline-flex min-h-[40px] items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline"
           >
             <span>Buka Portal {{ data.school.name }}</span>
             <ExternalLink class="h-3.5 w-3.5" />

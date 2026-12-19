@@ -10,13 +10,45 @@ import {
   FileDown,
   Clock,
   Menu,
-  X
+  X,
+  ChevronDown
 } from 'lucide-vue-next'
 
 const config = useRuntimeConfig()
 const freeLimit = config.public.freeStudentLimit || 50
 const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
 const ogImageUrl = `${appUrl}/images/og-kabary.png`
+
+const FAQ_ITEMS = computed(() => [
+  {
+    q: 'Apakah Paket Starter benar-benar gratis selamanya?',
+    a: `Ya. Paket Starter gratis selamanya untuk 1 event aktif dan maksimal ${freeLimit} peserta per event, termasuk jadwal buka otomatis, import/ekspor Excel, serta cetak dokumen PDF A4 ber-QR Code standar.`
+  },
+  {
+    q: 'Apakah pembayaran Paket Pro Sekolah bisa untuk SPJ Dana BOS?',
+    a: 'Bisa. Paket Pro Sekolah seharga Rp 299.000 dibayar sekali untuk permanen (tanpa langganan tahunan) dan dilengkapi kwitansi PDF resmi yang siap dilampirkan untuk laporan SPJ Dana BOS sekolah.'
+  },
+  {
+    q: 'Apakah siswa bisa membuka pengumuman lebih awal dengan memajukan jam HP?',
+    a: 'Tidak bisa. Validasi waktu rilis dilakukan langsung di server sesuai zona waktu yang dipilih (WIB, WITA, atau WIT). Sebelum waktu resmi tiba, formulir dan data siswa terkunci sepenuhnya.'
+  },
+  {
+    q: 'Apakah data pribadi dan nilai siswa aman dari kebocoran?',
+    a: 'Aman. Pencarian menggunakan verifikasi kunci ganda (mis. NISN + Tanggal Lahir atau PIN Akses) dan server hanya mengembalikan 1 data siswa yang cocok, bukan daftar seluruh siswa. Operator juga bisa membersihkan data peserta setelah acara selesai.'
+  },
+  {
+    q: 'Apakah satu akun bisa dipakai untuk banyak acara dan tahun ajaran berikutnya?',
+    a: 'Bisa. Satu akun sekolah dapat mengelola berbagai agenda seperti Kelulusan, SPMB/PPDB, Pembagian Kelas, dan Seleksi Umum. Profil sekolah, kop surat, logo, dan tanda tangan cukup diisi sekali di menu Profil & Kop Sekolah.'
+  },
+  {
+    q: 'Apa perbedaan footer dan teks QR dokumen antara Starter, Pro, dan White-Label?',
+    a: 'Paket Starter menampilkan footer "Powered by Kabary by Awanbeo" dan teks verifikasi QR menyebut sistem Kabary by Awanbeo. Paket Pro menghapus footer bawah dokumen agar bersih seperti surat resmi sekolah. Add-on White-Label menghapus footer sekaligus membuat teks QR menjadi netral tanpa nama merek.'
+  },
+  {
+    q: 'Bagaimana cara aktivasi Paket Pro Sekolah?',
+    a: 'Setelah mendaftar akun sekolah gratis, klik badge Paket Starter di bagian atas dashboard lalu pilih pesan via WhatsApp untuk mendapatkan QRIS atau nomor rekening resmi Awanbeo. Setelah pembayaran dikonfirmasi, masukkan kode lisensi yang dikirim Admin untuk mengaktifkan Pro secara instan.'
+  }
+])
 
 useScrollReveal()
 
@@ -81,6 +113,17 @@ useHead({
                 priceCurrency: 'IDR'
               }
             ]
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: FAQ_ITEMS.value.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.a
+              }
+            }))
           }
         ]
       })
@@ -202,6 +245,7 @@ function showSimCountdown() {
           <a href="#alur" class="kb-nav-link hover:text-primary transition-colors">Cara Kerja</a>
           <a href="#demo" class="kb-nav-link hover:text-primary transition-colors">Simulasi Demo</a>
           <a href="#harga" class="kb-nav-link hover:text-primary transition-colors">Harga</a>
+          <a href="#faq" class="kb-nav-link hover:text-primary transition-colors">FAQ</a>
         </nav>
 
         <div class="hidden sm:flex items-center gap-2.5">
@@ -241,6 +285,7 @@ function showSimCountdown() {
           <a href="#alur" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Cara Kerja</a>
           <a href="#demo" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Simulasi Demo</a>
           <a href="#harga" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Harga</a>
+          <a href="#faq" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">FAQ</a>
         </nav>
         <div class="grid grid-cols-2 gap-2 border-t border-hairline pt-3">
           <NuxtLink
@@ -266,7 +311,7 @@ function showSimCountdown() {
       <div class="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 md:pt-16 md:pb-20">
         <div class="grid items-center gap-10 lg:grid-cols-12">
           <!-- Left Column -->
-          <div class="min-w-0 lg:col-span-6 kb-enter">
+          <div class="min-w-0 lg:col-span-6 kb-enter text-center lg:text-left">
             <div class="inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-accent-soft px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-accent mb-6">
               <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
               <span>Portal Pengumuman Resmi &amp; SKL Digital</span>
@@ -276,11 +321,11 @@ function showSimCountdown() {
               Umumkan Kelulusan Resmi, Tanpa Antre.
             </h1>
 
-            <p class="mt-5 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg [text-wrap:pretty]">
+            <p class="mx-auto mt-5 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg lg:mx-0 [text-wrap:pretty]">
               Unggah Excel, kunci jam rilis otomatis, dan bagikan SKL ber-QR Code langsung ke HP wali murid.
             </p>
 
-            <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
               <NuxtLink
                 to="/register"
                 class="group kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
@@ -290,13 +335,13 @@ function showSimCountdown() {
               </NuxtLink>
               <a
                 href="#demo"
-                class="kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
+                class="hidden sm:inline-flex kb-btn min-h-[48px] items-center justify-center gap-2 rounded-xl border border-hairline bg-surface px-6 py-3 text-sm font-semibold text-ink hover:border-primary/40 hover:bg-primary-soft"
               >
                 <span>Coba Simulasi Portal</span>
               </a>
             </div>
 
-            <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-muted">
+            <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs font-medium text-ink-muted">
               <span class="inline-flex items-center gap-1.5">
                 <Check class="h-3.5 w-3.5 text-secondary" />
                 Gratis hingga {{ freeLimit }} peserta
@@ -1128,7 +1173,45 @@ function showSimCountdown() {
       </div>
     </section>
 
-    <!-- 7. Full-Bleed Final CTA Band (Figcraft Section 7) -->
+    <!-- 7. FAQ Section -->
+    <section id="faq" data-reveal class="kb-reveal border-t border-hairline bg-canvas py-16 sm:py-20 scroll-mt-16">
+      <div class="mx-auto max-w-3xl px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-secondary">
+            Tanya Jawab
+          </p>
+          <h2 class="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
+            Pertanyaan yang Sering Diajukan
+          </h2>
+          <p class="mt-2.5 text-sm text-ink-muted">
+            Ringkasan cepat seputar kuota gratis, keamanan data siswa, SPJ Dana BOS, dan aktivasi lisensi sekolah.
+          </p>
+        </div>
+
+        <div class="mt-10 space-y-3">
+          <details
+            v-for="(item, idx) in FAQ_ITEMS"
+            :key="item.q"
+            name="kabary-faq"
+            :open="idx === 0"
+            class="group rounded-2xl border border-hairline bg-surface transition-colors open:border-primary/35 open:shadow-sm"
+          >
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-4.5 text-left text-sm font-bold text-ink select-none [&::-webkit-details-marker]:hidden">
+              <span>{{ item.q }}</span>
+              <ChevronDown
+                class="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180 group-open:text-primary"
+                aria-hidden="true"
+              />
+            </summary>
+            <div class="border-t border-hairline/70 px-5 py-4 sm:px-6 text-xs sm:text-sm leading-relaxed text-ink-muted">
+              {{ item.a }}
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Full-Bleed Final CTA Band (Figcraft Section 7) -->
     <section data-reveal class="kb-reveal group relative overflow-hidden bg-primary py-16 text-center text-white">
       <svg
         aria-hidden="true"
