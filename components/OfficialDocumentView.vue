@@ -225,7 +225,12 @@ useSeoMeta({
           </div>
           <div class="text-[10px] leading-snug text-stone-700 max-w-[190px]">
             <p class="font-bold text-black">Dokumen Terverifikasi Digital</p>
-            <p>Pindai QR Code untuk memeriksa keaslian dokumen di sistem Kabary.</p>
+            <p v-if="doc.isWhiteLabel">
+              Pindai QR Code untuk memeriksa keaslian dokumen secara digital.
+            </p>
+            <p v-else>
+              Pindai QR Code untuk memeriksa keaslian dokumen di sistem Kabary by Awanbeo.
+            </p>
           </div>
         </div>
 
@@ -246,14 +251,12 @@ useSeoMeta({
         </div>
       </div>
 
-      <!-- Starter vs Pro Document Footer -->
-      <footer class="mt-6 border-t border-stone-300 pt-2 text-center text-[10px] text-stone-600">
-        <span v-if="!doc.isPro">
-          Dokumen diterbitkan secara digital · Powered by <strong>Kabary · Awanbeo</strong>
-        </span>
-        <span v-else>
-          Terverifikasi digital · Kabary
-        </span>
+      <!-- Starter Document Footer (omitted for Pro & White-Label) -->
+      <footer
+        v-if="!doc.isPro && !doc.isWhiteLabel"
+        class="mt-6 border-t border-stone-300 pt-2 text-center text-[10px] text-stone-600"
+      >
+        Dokumen diterbitkan secara digital · Powered by <strong>Kabary by Awanbeo</strong>
       </footer>
     </article>
   </div>

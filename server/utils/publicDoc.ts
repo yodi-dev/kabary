@@ -3,7 +3,7 @@ import { createError } from 'h3'
 import QRCode from 'qrcode/lib/browser.js'
 import { resolveDocumentNumber } from '../../utils/eventPresets'
 import type { DbAdapter } from './db'
-import { isAccountPro } from './license'
+import { isAccountPro, parseAddonsJson } from './license'
 import { POSITIVE_STATUSES } from './publicCheck'
 
 export const DOC_TEMPLATE_META: Record<
@@ -70,7 +70,7 @@ export async function getPublicDocumentByToken(
               sc.name AS school_name, sc.npsn, sc.jenjang, sc.kabupaten, sc.provinsi,
               sc.address, sc.kop_header_1, sc.kop_header_2,
               sc.principal_name, sc.principal_nip, sc.logo_url, sc.signature_url,
-              sc.plan AS school_plan
+              sc.plan AS school_plan, sc.addons_json
        FROM students st
        JOIN events ev ON ev.id = st.event_id
        JOIN schools sc ON sc.id = ev.school_id
@@ -127,6 +127,8 @@ export async function getPublicDocumentByToken(
   }
 
   const isPro = isAccountPro(row.school_plan, row.plan)
+  const addons = parseAddonsJson(row.addons_json)
+  const isWhiteLabel = Boolean(addons.whitelabel)
   const templateKey = (row.doc_template || 'SKL').toUpperCase()
   const meta = DOC_TEMPLATE_META[templateKey] || DOC_TEMPLATE_META.SKL
 
@@ -156,6 +158,7 @@ export async function getPublicDocumentByToken(
     verifyUrl,
     qrSvg,
     isPro,
+    isWhiteLabel,
     student: {
       nisn: row.nisn,
       name: row.name,
@@ -242,6 +245,8 @@ export async function verifyPublicDocumentToken(db: DbAdapter, token: string) {
   }
 
   const isPro = isAccountPro(row.school_plan, row.plan)
+  const addons = parseAddonsJson(row.addons_json)
+  const isWhiteLabel = Boolean(addons.whitelabel)
   const templateKey = (row.doc_template || 'SKL').toUpperCase()
   const meta = DOC_TEMPLATE_META[templateKey] || DOC_TEMPLATE_META.SKL
   const docNumber =
