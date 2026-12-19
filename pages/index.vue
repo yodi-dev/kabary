@@ -253,13 +253,13 @@ function showSimCountdown() {
             to="/login"
             class="kb-btn inline-flex min-h-[40px] items-center rounded-xl border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-primary-soft"
           >
-            Masuk Operator
+            Masuk
           </NuxtLink>
           <NuxtLink
             to="/register"
             class="kb-btn inline-flex min-h-[40px] items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
           >
-            Buat Portal Gratis
+            Daftar Gratis
           </NuxtLink>
         </div>
 
@@ -293,14 +293,14 @@ function showSimCountdown() {
             class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-hairline bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-primary-soft"
             @click="mobileMenuOpen = false"
           >
-            Masuk Operator
+            Masuk
           </NuxtLink>
           <NuxtLink
             to="/register"
             class="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
             @click="mobileMenuOpen = false"
           >
-            Buat Portal Gratis
+            Daftar Gratis
           </NuxtLink>
         </div>
       </div>
@@ -330,7 +330,7 @@ function showSimCountdown() {
                 to="/register"
                 class="group kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
               >
-                <span>Buat Portal Gratis Sekarang</span>
+                <span>Daftar Gratis Sekarang</span>
                 <ArrowRight class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </NuxtLink>
               <a
@@ -1236,7 +1236,7 @@ function showSimCountdown() {
             to="/register"
             class="group/btn kb-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-surface px-6 py-3 text-sm font-bold text-primary hover:bg-canvas shadow-sm"
           >
-            <span>Buat Akun Sekolah Gratis</span>
+            <span>Daftar Gratis Sekarang</span>
             <ArrowRight class="h-4 w-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
           </NuxtLink>
         </div>
@@ -1254,7 +1254,7 @@ function showSimCountdown() {
           <NuxtLink to="/privacy" class="hover:text-white transition">Kebijakan Privasi (UU PDP)</NuxtLink>
           <NuxtLink to="/terms" class="hover:text-white transition">Syarat &amp; Ketentuan</NuxtLink>
           <NuxtLink to="/verify/demo-skl-bima-0134567890" class="hover:text-white transition">Verifikasi QR</NuxtLink>
-          <NuxtLink to="/login" class="hover:text-white transition">Masuk Operator</NuxtLink>
+          <NuxtLink to="/login" class="hover:text-white transition">Masuk</NuxtLink>
         </div>
       </div>
     </footer>
