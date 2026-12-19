@@ -185,7 +185,7 @@ function showSimCountdown() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas text-ink">
+  <div class="min-h-screen bg-canvas text-ink overflow-x-clip">
     <!-- Top Navbar (Figcraft Shell/Navbar) -->
     <header class="sticky top-0 z-30 border-b border-hairline bg-canvas/95 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
@@ -266,13 +266,13 @@ function showSimCountdown() {
       <div class="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6 md:pt-16 md:pb-20">
         <div class="grid items-center gap-10 lg:grid-cols-12">
           <!-- Left Column -->
-          <div class="lg:col-span-6 kb-enter">
+          <div class="min-w-0 lg:col-span-6 kb-enter">
             <div class="inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-accent-soft px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-accent mb-6">
-              <span class="h-2 w-2 rounded-full bg-accent"></span>
+              <span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
               <span>Portal Pengumuman Resmi &amp; SKL Digital</span>
             </div>
 
-            <h1 class="font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl md:text-[52px] md:leading-[1.08] [text-wrap:balance]">
+            <h1 class="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-5xl md:text-[52px] leading-[1.12] md:leading-[1.08] [text-wrap:balance]">
               Umumkan Kelulusan Resmi, Tanpa Antre.
             </h1>
 
@@ -313,23 +313,23 @@ function showSimCountdown() {
           </div>
 
           <!-- Right Column: Crisp A4 SKL Mockup + Detached Status Strip -->
-          <div class="lg:col-span-6 kb-enter-delay-1">
-            <div class="kb-doc-float mx-auto max-w-lg rounded-sm border border-hairline bg-white p-6 sm:p-7 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.14)]">
+          <div class="min-w-0 lg:col-span-6 kb-enter-delay-1">
+            <div class="kb-doc-float mx-auto w-full max-w-lg rounded-sm border border-hairline bg-white p-4 sm:p-7 shadow-[0_14px_34px_-12px_rgba(15,37,43,0.14)]">
               <!-- Kop Surat -->
-              <div class="flex items-center gap-4 border-b-[3px] border-double border-ink pb-3.5">
-                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary">
-                  <div class="h-6 w-5 rounded-sm border border-primary flex items-center justify-center">
+              <div class="flex items-center gap-3 sm:gap-4 border-b-[3px] border-double border-ink pb-3.5">
+                <div class="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary">
+                  <div class="h-5 w-4 sm:h-6 sm:w-5 rounded-sm border border-primary flex items-center justify-center">
                     <span class="h-2 w-2 rounded-full bg-accent"></span>
                   </div>
                 </div>
-                <div class="flex-1 text-center leading-tight">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                <div class="min-w-0 flex-1 text-center leading-tight">
+                  <p class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-ink-muted">
                     PEMERINTAH KABUPATEN BANDUNG · DINAS PENDIDIKAN
                   </p>
-                  <p class="mt-0.5 font-serif text-sm sm:text-base font-bold uppercase text-ink">
+                  <p class="mt-0.5 font-serif text-xs sm:text-base font-bold uppercase text-ink">
                     SMP NEGERI 1 CONTOH NUSANTARA
                   </p>
-                  <p class="mt-0.5 text-[10px] text-ink-muted">
+                  <p class="mt-0.5 text-[9px] sm:text-[10px] text-ink-muted">
                     NPSN: 20219876 · Jl. Pendidikan No. 12, Kab. Bandung, Jawa Barat
                   </p>
                 </div>
@@ -342,22 +342,22 @@ function showSimCountdown() {
               </div>
 
               <!-- Biodata -->
-              <dl class="mt-4 grid grid-cols-3 gap-y-1 text-[11px]">
+              <dl class="mt-4 grid grid-cols-3 gap-x-2 gap-y-1 text-[11px]">
                 <dt class="text-ink-muted">Nama Peserta</dt>
-                <dd class="col-span-2 font-bold text-ink">: NADIRA KUSUMA PUTRI</dd>
+                <dd class="col-span-2 min-w-0 break-words font-bold text-ink">: NADIRA KUSUMA PUTRI</dd>
                 <dt class="text-ink-muted">NISN</dt>
-                <dd class="col-span-2 font-mono font-semibold text-ink">: 0098412573</dd>
+                <dd class="col-span-2 min-w-0 font-mono font-semibold text-ink">: 0098412573</dd>
                 <dt class="text-ink-muted">Kelas / TA</dt>
-                <dd class="col-span-2 text-ink">: IX-A · Tahun Ajaran 2025/2026</dd>
+                <dd class="col-span-2 min-w-0 text-ink">: IX-A · Tahun Ajaran 2025/2026</dd>
               </dl>
 
               <!-- Decision Bar -->
-              <div class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-status-positive-border bg-status-positive-bg px-4 py-2.5">
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-status-positive-border bg-status-positive-bg px-3.5 sm:px-4 py-2.5">
                 <div>
                   <p class="text-[9px] font-bold uppercase tracking-wider text-status-positive">DINYATAKAN</p>
                   <p class="font-serif text-xl font-bold tracking-wide text-status-positive leading-none mt-0.5">LULUS</p>
                 </div>
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-2.5 py-1 text-[10px] font-bold text-accent">
+                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-2.5 py-1 text-[10px] font-bold text-accent whitespace-nowrap">
                   <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
                   SAH · TERVERIFIKASI QR
                 </span>
@@ -390,17 +390,17 @@ function showSimCountdown() {
               </div>
 
               <!-- Footer Signature + QR -->
-              <div class="mt-4 flex items-end justify-between gap-4 pt-2">
-                <div class="flex items-center gap-2.5">
+              <div class="mt-4 flex flex-col items-start justify-between gap-4 pt-2 sm:flex-row sm:items-end">
+                <div class="flex min-w-0 items-center gap-2.5">
                   <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-hairline bg-canvas text-ink">
                     <QrCode class="h-8 w-8" />
                   </div>
-                  <div class="text-[10px] leading-snug">
+                  <div class="min-w-0 text-[10px] leading-snug">
                     <p class="font-semibold text-ink">Pindai QR untuk verifikasi keaslian</p>
-                    <p class="font-mono text-ink-muted">kabary.awanbeo.my.id/verify/skl-98a2</p>
+                    <p class="font-mono text-ink-muted break-all sm:break-normal">kabary.awanbeo.my.id/verify/skl-98a2</p>
                   </div>
                 </div>
-                <div class="text-left text-[10px] leading-snug text-ink-muted">
+                <div class="shrink-0 text-left text-[10px] leading-snug text-ink-muted">
                   <p>Bandung, 5 Mei 2026</p>
                   <p>Kepala Sekolah,</p>
                   <svg viewBox="0 0 90 16" class="my-1 h-4 w-20 text-primary" fill="none" aria-hidden="true">
@@ -628,24 +628,24 @@ function showSimCountdown() {
 
         <div class="mt-10 overflow-hidden rounded-3xl border border-hairline bg-canvas shadow-sm">
           <!-- Browser Window Chrome Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-surface px-5 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-hairline bg-surface px-4 sm:px-5 py-3">
             <div class="flex items-center gap-1.5" aria-hidden="true">
               <span class="h-2.5 w-2.5 rounded-full bg-status-negative/60"></span>
               <span class="h-2.5 w-2.5 rounded-full bg-accent/60"></span>
               <span class="h-2.5 w-2.5 rounded-full bg-status-positive/60"></span>
             </div>
-            <div class="inline-flex max-w-full items-center gap-2 rounded-full border border-hairline bg-canvas px-3 py-1 font-mono text-[10px] sm:text-[11px] text-ink-muted overflow-hidden">
+            <div class="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-hairline bg-canvas px-3 py-1 font-mono text-[10px] sm:text-[11px] text-ink-muted overflow-hidden">
               <span class="h-2 w-2 shrink-0 rounded-full bg-status-positive"></span>
               <span class="truncate">kabary.awanbeo.my.id/s/smpn1-contoh-2026</span>
             </div>
-            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap">
               Simulasi Interaktif
             </span>
           </div>
 
-          <div class="grid gap-6 p-5 sm:p-8 lg:grid-cols-2 items-stretch">
+          <div class="grid gap-5 p-4 sm:gap-6 sm:p-8 lg:grid-cols-2 items-stretch">
             <!-- Left: Interactive Form (mirrors /s/[slug]) -->
-            <div class="flex flex-col justify-between rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
+            <div class="flex min-w-0 flex-col justify-between rounded-2xl border border-hairline bg-surface p-4 sm:p-6 shadow-sm">
               <div>
                 <div class="text-center">
                   <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary shadow-sm">
@@ -747,12 +747,12 @@ function showSimCountdown() {
             </div>
 
             <!-- Right: Amplop Kabar Result Card / Countdown Preview (mirrors /s/[slug]) -->
-            <div class="flex flex-col">
+            <div class="flex min-w-0 flex-col">
               <Transition name="kb-swap" mode="out-in">
                 <div
                   v-if="simMode === 'countdown'"
                   key="countdown"
-                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 text-center shadow-sm transition-shadow duration-200 hover:shadow-md space-y-5"
+                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-4 sm:p-6 text-center shadow-sm transition-shadow duration-200 hover:shadow-md space-y-5"
                 >
                   <div class="my-auto space-y-4">
                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
@@ -772,21 +772,21 @@ function showSimCountdown() {
                       </p>
                     </div>
 
-                    <div class="grid grid-cols-4 gap-2 sm:gap-3 pt-1">
-                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
-                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.days).padStart(2, '0') }}</span>
+                    <div class="grid grid-cols-4 gap-1.5 sm:gap-3 pt-1">
+                      <div class="rounded-xl sm:rounded-2xl border border-hairline bg-canvas p-2 sm:p-3">
+                        <span class="block font-mono tabular-nums text-xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.days).padStart(2, '0') }}</span>
                         <span class="text-[10px] font-semibold uppercase text-ink-muted">Hari</span>
                       </div>
-                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
-                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.hours).padStart(2, '0') }}</span>
+                      <div class="rounded-xl sm:rounded-2xl border border-hairline bg-canvas p-2 sm:p-3">
+                        <span class="block font-mono tabular-nums text-xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.hours).padStart(2, '0') }}</span>
                         <span class="text-[10px] font-semibold uppercase text-ink-muted">Jam</span>
                       </div>
-                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
-                        <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.minutes).padStart(2, '0') }}</span>
+                      <div class="rounded-xl sm:rounded-2xl border border-hairline bg-canvas p-2 sm:p-3">
+                        <span class="block font-mono tabular-nums text-xl font-bold text-ink sm:text-3xl">{{ String(simCountdownParts.minutes).padStart(2, '0') }}</span>
                         <span class="text-[10px] font-semibold uppercase text-ink-muted">Menit</span>
                       </div>
-                      <div class="rounded-2xl border border-hairline bg-canvas p-3">
-                        <span class="block font-mono tabular-nums text-2xl font-bold text-status-negative sm:text-3xl">{{ String(simCountdownParts.seconds).padStart(2, '0') }}</span>
+                      <div class="rounded-xl sm:rounded-2xl border border-hairline bg-canvas p-2 sm:p-3">
+                        <span class="block font-mono tabular-nums text-xl font-bold text-status-negative sm:text-3xl">{{ String(simCountdownParts.seconds).padStart(2, '0') }}</span>
                         <span class="text-[10px] font-semibold uppercase text-ink-muted">Detik</span>
                       </div>
                     </div>
@@ -817,7 +817,7 @@ function showSimCountdown() {
                 <div
                   v-else
                   :key="simResult.nisn"
-                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md space-y-4"
+                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-4 sm:p-6 shadow-sm transition-shadow duration-200 hover:shadow-md space-y-4"
                 >
                   <div class="space-y-4">
                     <div class="flex items-center gap-2.5">
@@ -854,18 +854,18 @@ function showSimCountdown() {
                     </div>
 
                     <div class="rounded-xl border border-hairline bg-canvas p-3.5 text-xs">
-                      <dl class="grid grid-cols-3 gap-y-1.5">
+                      <dl class="grid grid-cols-3 gap-x-2 gap-y-1.5">
                         <dt class="font-semibold text-ink-muted">Nama Peserta</dt>
-                        <dd class="col-span-2 font-bold text-ink">{{ simResult.name }}</dd>
+                        <dd class="col-span-2 min-w-0 break-words font-bold text-ink">{{ simResult.name }}</dd>
                         <dt class="font-semibold text-ink-muted">NISN</dt>
-                        <dd class="col-span-2 font-mono text-ink">{{ simResult.nisn }}</dd>
+                        <dd class="col-span-2 min-w-0 break-all font-mono text-ink">{{ simResult.nisn }}</dd>
                         <dt class="font-semibold text-ink-muted">Tanggal Lahir</dt>
-                        <dd class="col-span-2 text-ink">{{ simResult.birthDateDisplay }}</dd>
+                        <dd class="col-span-2 min-w-0 text-ink">{{ simResult.birthDateDisplay }}</dd>
                         <dt class="font-semibold text-ink-muted">Kelas</dt>
-                        <dd class="col-span-2 text-ink">{{ simResult.className }}</dd>
+                        <dd class="col-span-2 min-w-0 text-ink">{{ simResult.className }}</dd>
                         <template v-if="simResult.status === 'LULUS'">
                           <dt class="font-semibold text-ink-muted">Rata-rata</dt>
-                          <dd class="col-span-2 font-bold text-ink tabular-nums">{{ simResult.average }}</dd>
+                          <dd class="col-span-2 min-w-0 font-bold text-ink tabular-nums">{{ simResult.average }}</dd>
                         </template>
                       </dl>
                     </div>
@@ -1011,7 +1011,7 @@ function showSimCountdown() {
 
         <div class="mt-10 grid gap-6 md:grid-cols-2 items-stretch">
           <!-- Starter -->
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-7 flex flex-col justify-between">
+          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-5 sm:p-7 flex flex-col justify-between">
             <div>
               <h3 class="text-xl font-bold text-ink">Starter</h3>
               <p class="mt-1 text-xs text-ink-muted">Gratis selamanya · Cocok untuk uji coba &amp; sekolah kecil.</p>
@@ -1051,7 +1051,7 @@ function showSimCountdown() {
           </div>
 
           <!-- Pro Sekolah -->
-          <div class="kb-card-pro-hover rounded-2xl border-2 border-primary bg-surface p-7 shadow-lg flex flex-col justify-between">
+          <div class="kb-card-pro-hover rounded-2xl border-2 border-primary bg-surface p-5 sm:p-7 shadow-lg flex flex-col justify-between">
             <div>
               <span class="inline-flex items-center gap-1.5 rounded-full border border-status-pending-border bg-accent-soft px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
                 <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
@@ -1167,7 +1167,7 @@ function showSimCountdown() {
           <BrandMark :size="24" />
           <p>&copy; {{ new Date().getFullYear() }} Kabary by <strong class="text-white">Awanbeo</strong></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5">
+        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:justify-end">
           <NuxtLink to="/privacy" class="hover:text-white transition">Kebijakan Privasi (UU PDP)</NuxtLink>
           <NuxtLink to="/terms" class="hover:text-white transition">Syarat &amp; Ketentuan</NuxtLink>
           <NuxtLink to="/verify/demo-skl-bima-0134567890" class="hover:text-white transition">Verifikasi QR</NuxtLink>
