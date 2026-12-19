@@ -2,8 +2,9 @@
 import {
   ArrowLeft,
   ExternalLink,
-  Sparkles,
   Eye,
+  Copy,
+  Check,
   AlertTriangle,
   CheckCircle2,
   X
@@ -20,6 +21,7 @@ import {
 } from '~/utils/timezone'
 
 const route = useRoute()
+const router = useRouter()
 const eventId = computed(() => String(route.params.id || ''))
 const config = useRuntimeConfig()
 const freeLimit = Number(config.public.freeStudentLimit || 50)
@@ -53,8 +55,8 @@ const secondaryKeyLabel = computed(() => {
   return ''
 })
 
-type EventTabKey = 'portal' | 'students' | 'skl' | 'pro'
-const VALID_TABS = new Set<EventTabKey>(['portal', 'students', 'skl', 'pro'])
+type EventTabKey = 'portal' | 'students' | 'skl'
+const VALID_TABS = new Set<EventTabKey>(['portal', 'students', 'skl'])
 const initialTabQuery = typeof route.query.tab === 'string' ? (route.query.tab as EventTabKey) : null
 const activeTab = ref<EventTabKey>(
   initialTabQuery && VALID_TABS.has(initialTabQuery)
@@ -64,14 +66,33 @@ const activeTab = ref<EventTabKey>(
       : 'students'
 )
 
+function selectTab(tab: EventTabKey) {
+  activeTab.value = tab
+  router.replace({ query: { ...route.query, tab } })
+}
+
 const isKopReady = computed(() =>
   Boolean(school.value?.principal_name && school.value?.kop_header_1 && school.value?.signature_url)
 )
 const isScheduleReady = computed(() => Boolean(evt.value?.announcement_at && evt.value?.title))
 const isStudentsReady = computed(() => students.value.length > 0)
-const readinessDoneCount = computed(
-  () => [isScheduleReady.value, isStudentsReady.value, isKopReady.value].filter(Boolean).length
-)
+
+const planDialogRef = ref<{ open: () => void; close: () => void } | null>(null)
+
+const copiedSlug = ref(false)
+async function copyEventUrl() {
+  if (!evt.value?.slug) return
+  const url = `${window.location.origin}/s/${evt.value.slug}`
+  try {
+    await navigator.clipboard.writeText(url)
+    copiedSlug.value = true
+    setTimeout(() => {
+      copiedSlug.value = false
+    }, 2000)
+  } catch {
+    notify('Tidak dapat menyalin otomatis ke clipboard. Silakan salin secara manual.', 'error')
+  }
+}
 
 const toastMsg = ref('')
 const toastType = ref<'success' | 'error'>('success')
@@ -109,14 +130,6 @@ const portalForm = reactive({
 })
 
 const sklForm = reactive({
-  schoolName: '',
-  npsn: '',
-  kabupaten: '',
-  address: '',
-  kop_header_1: '',
-  kop_header_2: '',
-  principal_name: '',
-  principal_nip: '',
   doc_template: 'SKL' as DocTemplateKey,
   doc_number_format: '',
   skl_issue_place_date: '',
@@ -124,39 +137,28 @@ const sklForm = reactive({
 })
 
 watch(
-  [evt, school],
-  ([e, s]) => {
-    if (e) {
-      portalForm.title = e.title || ''
-      portalForm.slug = e.slug || ''
-      portalForm.event_type = (e.event_type || 'KELULUSAN') as EventTypeKey
-      portalForm.academic_year = e.academic_year || '2025/2026'
-      portalForm.timezone = (e.timezone || 'WIB') as IndonesiaTimezone
-      portalForm.announcement_local = utcIsoToLocalDateTimeInput(e.announcement_at, portalForm.timezone)
-      portalForm.theme_color = normalizeThemeKey(e.theme_color)
-      portalForm.status = e.status || 'PUBLISHED'
-      portalForm.primary_key_label = e.primary_key_label || 'NISN'
-      portalForm.secondary_key_mode = (e.secondary_key_mode || 'BIRTH_DATE') as SecondaryKeyMode
-      portalForm.secondary_key_label = e.secondary_key_label || ''
-      portalForm.welcome_note = e.welcome_note || ''
-      portalForm.graduation_note = e.graduation_note || ''
-      portalForm.wa_template = e.wa_template || ''
+  evt,
+  (e) => {
+    if (!e) return
+    portalForm.title = e.title || ''
+    portalForm.slug = e.slug || ''
+    portalForm.event_type = (e.event_type || 'KELULUSAN') as EventTypeKey
+    portalForm.academic_year = e.academic_year || '2025/2026'
+    portalForm.timezone = (e.timezone || 'WIB') as IndonesiaTimezone
+    portalForm.announcement_local = utcIsoToLocalDateTimeInput(e.announcement_at, portalForm.timezone)
+    portalForm.theme_color = normalizeThemeKey(e.theme_color)
+    portalForm.status = e.status || 'PUBLISHED'
+    portalForm.primary_key_label = e.primary_key_label || 'NISN'
+    portalForm.secondary_key_mode = (e.secondary_key_mode || 'BIRTH_DATE') as SecondaryKeyMode
+    portalForm.secondary_key_label = e.secondary_key_label || ''
+    portalForm.welcome_note = e.welcome_note || ''
+    portalForm.graduation_note = e.graduation_note || ''
+    portalForm.wa_template = e.wa_template || ''
 
-      sklForm.doc_template = (e.doc_template || 'SKL') as DocTemplateKey
-      sklForm.doc_number_format = e.doc_number_format || e.skl_number_format || ''
-      sklForm.skl_issue_place_date = e.skl_issue_place_date || ''
-      sklForm.skl_intro_text = e.skl_intro_text || ''
-    }
-    if (s) {
-      sklForm.schoolName = s.name || ''
-      sklForm.npsn = s.npsn || ''
-      sklForm.kabupaten = s.kabupaten || ''
-      sklForm.address = s.address || ''
-      sklForm.kop_header_1 = s.kop_header_1 || ''
-      sklForm.kop_header_2 = s.kop_header_2 || ''
-      sklForm.principal_name = s.principal_name || ''
-      sklForm.principal_nip = s.principal_nip || ''
-    }
+    sklForm.doc_template = (e.doc_template || 'SKL') as DocTemplateKey
+    sklForm.doc_number_format = e.doc_number_format || e.skl_number_format || ''
+    sklForm.skl_issue_place_date = e.skl_issue_place_date || ''
+    sklForm.skl_intro_text = e.skl_intro_text || ''
   },
   { immediate: true }
 )
@@ -164,107 +166,13 @@ watch(
 
 <template>
   <div class="min-h-screen bg-canvas text-ink">
-    <!-- Sticky Header -->
-    <header class="sticky top-0 z-20 border-b border-hairline bg-surface/95 backdrop-blur-md">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div class="flex min-w-0 items-center gap-3">
-          <NuxtLink
-            to="/dashboard"
-            class="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-hairline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas"
-          >
-            <ArrowLeft class="h-3.5 w-3.5" />
-            <span class="hidden sm:inline">Dashboard</span>
-          </NuxtLink>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <h1 class="truncate text-sm font-bold text-ink sm:text-base">
-                {{ evt?.title || (loadError ? 'Akses Tidak Tersedia' : 'Memuat...') }}
-              </h1>
-              <span
-                v-if="evt"
-                :class="
-                  evt.status === 'PUBLISHED'
-                    ? 'bg-status-positive-bg text-status-positive'
-                    : evt.status === 'ARCHIVED'
-                      ? 'bg-canvas border border-hairline text-ink-muted'
-                      : 'bg-status-pending-bg text-status-pending'
-                "
-                class="rounded-full px-2 py-0.5 text-[10px] font-bold"
-              >
-                {{ evt.status === 'PUBLISHED' ? 'Publik' : evt.status === 'ARCHIVED' ? 'Arsip' : 'Draft' }}
-              </span>
-              <span
-                v-if="evt"
-                :class="isPro ? 'bg-primary text-white' : 'bg-canvas border border-hairline text-ink'"
-                class="rounded-full px-2 py-0.5 text-[10px] font-bold"
-              >
-                {{ isPro ? 'PRO' : 'STARTER' }}
-              </span>
-            </div>
-            <p v-if="evt" class="truncate text-xs text-ink-muted">
-              {{ school?.name }} · <span class="font-mono">/s/{{ evt?.slug }}</span>
-            </p>
-            <p v-else-if="loadError" class="text-xs text-ink-muted">Halaman pengumuman tidak dapat diakses</p>
-          </div>
-        </div>
-
-        <div v-if="evt" class="flex shrink-0 items-center gap-2">
-          <NuxtLink
-            :to="`/s/${evt.slug}?preview=${evt.preview_token}`"
-            target="_blank"
-            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-hairline bg-canvas px-3 py-1.5 text-xs font-semibold text-ink hover:bg-primary-soft"
-          >
-            <Eye class="h-3.5 w-3.5" />
-            <span class="hidden sm:inline">Pratinjau Portal</span>
-          </NuxtLink>
-          <NuxtLink
-            :to="`/s/${evt.slug}`"
-            target="_blank"
-            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
-          >
-            <ExternalLink class="h-3.5 w-3.5" />
-            <span>Link Publik</span>
-          </NuxtLink>
-        </div>
-      </div>
-
-      <!-- Tabs (Chronological Order) -->
-      <div v-if="evt && !loadError" class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
-        <button
-          type="button"
-          :class="activeTab === 'portal' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-          class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition"
-          @click="activeTab = 'portal'"
-        >
-          1. Pengaturan &amp; Kunci Cek
-        </button>
-        <button
-          type="button"
-          :class="activeTab === 'students' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-          class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition tabular-nums"
-          @click="activeTab = 'students'"
-        >
-          2. Data Peserta ({{ students.length }}{{ !isPro ? `/${freeLimit}` : '' }})
-        </button>
-        <button
-          type="button"
-          :class="activeTab === 'skl' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-          class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition"
-          @click="activeTab = 'skl'"
-        >
-          3. Kop Surat &amp; Dokumen
-        </button>
-        <button
-          type="button"
-          :class="activeTab === 'pro' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-          class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition flex items-center gap-1.5"
-          @click="activeTab = 'pro'"
-        >
-          <Sparkles class="h-3.5 w-3.5" />
-          <span>4. Paket &amp; Aktivasi</span>
-        </button>
-      </div>
-    </header>
+    <!-- Global Topbar (Identical to /dashboard) -->
+    <DashboardTopbar
+      :school="school"
+      :is-pro="isPro"
+      :link-school-to-dashboard="true"
+      @open-plan="planDialogRef?.open()"
+    />
 
     <!-- Floating Toast Notification -->
     <Transition name="kb-toast">
@@ -328,88 +236,208 @@ watch(
     </main>
 
     <main v-else-if="evt" class="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-5">
-      <!-- Mini Readiness Checklist Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface px-4 py-3 text-xs">
-        <div class="flex flex-wrap items-center gap-2 sm:gap-4">
-          <span class="font-bold text-ink">Kesiapan Portal ({{ readinessDoneCount }}/3):</span>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 font-medium transition hover:text-primary"
-            :class="isScheduleReady ? 'text-status-positive' : 'text-ink-muted'"
-            @click="activeTab = 'portal'"
-          >
-            <CheckCircle2 class="h-3.5 w-3.5" />
-            <span>Jadwal &amp; Kunci</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 font-medium transition hover:text-primary"
-            :class="isStudentsReady ? 'text-status-positive' : 'text-ink-muted'"
-            @click="activeTab = 'students'"
-          >
-            <CheckCircle2 class="h-3.5 w-3.5" />
-            <span>Data Peserta ({{ students.length }})</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 font-medium transition hover:text-primary"
-            :class="isKopReady ? 'text-status-positive' : 'text-ink-muted'"
-            @click="activeTab = 'skl'"
-          >
-            <CheckCircle2 class="h-3.5 w-3.5" />
-            <span>Kop &amp; TTD</span>
-          </button>
+      <!-- Event Context Header -->
+      <div class="space-y-3">
+        <NuxtLink
+          to="/dashboard"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary transition"
+        >
+          <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Semua Pengumuman</span>
+        </NuxtLink>
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="font-serif text-2xl font-medium text-ink sm:text-3xl">
+                {{ evt.title }}
+              </h1>
+              <span
+                :class="
+                  evt.status === 'PUBLISHED'
+                    ? 'bg-status-positive-bg text-status-positive'
+                    : evt.status === 'ARCHIVED'
+                      ? 'bg-surface border border-hairline text-ink-muted'
+                      : 'bg-status-pending-bg text-status-pending'
+                "
+                class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              >
+                {{ evt.status === 'PUBLISHED' ? 'Publik' : evt.status === 'ARCHIVED' ? 'Arsip' : 'Draft' }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+              <span>{{ evt.event_type }} · {{ evt.academic_year }}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-2 py-1 font-mono text-[11px] text-ink-muted hover:border-primary/40 hover:text-primary transition"
+                title="Klik untuk menyalin link portal publik"
+                @click="copyEventUrl"
+              >
+                <span>/s/{{ evt.slug }}</span>
+                <Check v-if="copiedSlug" class="h-3 w-3 text-status-positive" aria-hidden="true" />
+                <Copy v-else class="h-3 w-3" aria-hidden="true" />
+                <span v-if="copiedSlug" class="font-sans text-[10px] font-semibold text-status-positive">Tersalin</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2">
+            <NuxtLink
+              :to="`/s/${evt.slug}?preview=${evt.preview_token}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-hairline bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-primary-soft transition"
+            >
+              <Eye class="h-4 w-4" aria-hidden="true" />
+              <span>Pratinjau</span>
+            </NuxtLink>
+            <NuxtLink
+              :to="`/s/${evt.slug}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="kb-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover transition"
+            >
+              <ExternalLink class="h-4 w-4" aria-hidden="true" />
+              <span>Buka Portal</span>
+            </NuxtLink>
+          </div>
         </div>
       </div>
 
-      <DashboardEventPortalTab
+      <!-- 3-Step Tabs (Sticky on Scroll) -->
+      <div class="sticky top-0 z-10 -mx-4 border-b border-hairline bg-canvas/95 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div
+          role="tablist"
+          aria-label="Langkah pengelolaan portal pengumuman"
+          class="flex gap-1 overflow-x-auto"
+        >
+          <button
+            id="event-tab-portal"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'portal'"
+            aria-controls="event-panel-portal"
+            :class="activeTab === 'portal' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
+            class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition"
+            @click="selectTab('portal')"
+          >
+            <CheckCircle2 v-if="isScheduleReady" class="h-4 w-4 text-status-positive shrink-0" aria-hidden="true" />
+            <span
+              v-else
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
+              aria-hidden="true"
+            >1</span>
+            <span>Pengaturan &amp; Jadwal</span>
+          </button>
+
+          <button
+            id="event-tab-students"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'students'"
+            aria-controls="event-panel-students"
+            :class="activeTab === 'students' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
+            class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition tabular-nums"
+            @click="selectTab('students')"
+          >
+            <CheckCircle2 v-if="isStudentsReady" class="h-4 w-4 text-status-positive shrink-0" aria-hidden="true" />
+            <span
+              v-else
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
+              aria-hidden="true"
+            >2</span>
+            <span>Data Peserta ({{ students.length }}{{ !isPro ? `/${freeLimit}` : '' }})</span>
+          </button>
+
+          <button
+            id="event-tab-skl"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'skl'"
+            aria-controls="event-panel-skl"
+            :class="activeTab === 'skl' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
+            class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition"
+            @click="selectTab('skl')"
+          >
+            <CheckCircle2 v-if="isKopReady" class="h-4 w-4 text-status-positive shrink-0" aria-hidden="true" />
+            <span
+              v-else
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
+              aria-hidden="true"
+            >3</span>
+            <span>Dokumen &amp; Cetak</span>
+          </button>
+        </div>
+      </div>
+      <div
         v-show="activeTab === 'portal'"
-        :event-id="eventId"
-        :evt="evt"
-        :school="school"
-        :portal-form="portalForm"
-        :skl-form="sklForm"
-        :primary-key-label="primaryKeyLabel"
-        :secondary-key-mode="secondaryKeyMode"
-        :secondary-key-label="secondaryKeyLabel"
-        @notify="notify"
-        @refresh="refresh"
-      />
+        id="event-panel-portal"
+        role="tabpanel"
+        aria-labelledby="event-tab-portal"
+      >
+        <DashboardEventPortalTab
+          :event-id="eventId"
+          :evt="evt"
+          :school="school"
+          :portal-form="portalForm"
+          :skl-form="sklForm"
+          :primary-key-label="primaryKeyLabel"
+          :secondary-key-mode="secondaryKeyMode"
+          :secondary-key-label="secondaryKeyLabel"
+          @notify="notify"
+          @refresh="refresh"
+        />
+      </div>
 
-      <DashboardEventStudentsTab
+      <div
         v-show="activeTab === 'students'"
-        :event-id="eventId"
-        :evt="evt"
-        :students="students"
-        :primary-key-label="primaryKeyLabel"
-        :secondary-key-mode="secondaryKeyMode"
-        :secondary-key-label="secondaryKeyLabel"
-        @notify="notify"
-        @refresh="refresh"
-        @open-pro-tab="activeTab = 'pro'"
-        @open-portal-tab="activeTab = 'portal'"
-      />
+        id="event-panel-students"
+        role="tabpanel"
+        aria-labelledby="event-tab-students"
+      >
+        <DashboardEventStudentsTab
+          :event-id="eventId"
+          :evt="evt"
+          :students="students"
+          :primary-key-label="primaryKeyLabel"
+          :secondary-key-mode="secondaryKeyMode"
+          :secondary-key-label="secondaryKeyLabel"
+          @notify="notify"
+          @refresh="refresh"
+          @open-pro-tab="planDialogRef?.open()"
+          @open-portal-tab="selectTab('portal')"
+        />
+      </div>
 
-      <DashboardEventDocTab
+      <div
         v-show="activeTab === 'skl'"
-        :event-id="eventId"
-        :evt="evt"
-        :school="school"
-        :students="students"
-        :portal-form="portalForm"
-        :skl-form="sklForm"
-        @notify="notify"
-        @refresh="refresh"
-      />
-
-      <DashboardEventProTab
-        v-show="activeTab === 'pro'"
-        :school="school"
-        :is-pro="isPro"
-        :free-limit="freeLimit"
-        @notify="notify"
-        @refresh="refresh"
-      />
+        id="event-panel-skl"
+        role="tabpanel"
+        aria-labelledby="event-tab-skl"
+      >
+        <DashboardEventDocTab
+          :event-id="eventId"
+          :evt="evt"
+          :school="school"
+          :students="students"
+          :portal-form="portalForm"
+          :skl-form="sklForm"
+          @notify="notify"
+          @refresh="refresh"
+        />
+      </div>
     </main>
+
+    <!-- Plan & License Dialog -->
+    <DashboardPlanDialog
+      ref="planDialogRef"
+      :school="school"
+      :is-pro="isPro"
+      :free-limit="freeLimit"
+      @redeemed="refresh"
+      @notify="notify"
+    />
   </div>
 </template>

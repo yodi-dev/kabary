@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Check, Save, RotateCcw, MessageCircle } from 'lucide-vue-next'
+import { Copy, Check, Save, RotateCcw, MessageCircle, Loader2 } from 'lucide-vue-next'
 import { PORTAL_THEMES, normalizeThemeKey } from '~/utils/themes'
 import {
   EVENT_PRESETS,
@@ -67,11 +67,15 @@ async function savePortalSettings() {
 
 const copiedType = ref('')
 async function copyText(text: string, label: string) {
-  await navigator.clipboard.writeText(text)
-  copiedType.value = label
-  setTimeout(() => {
-    copiedType.value = ''
-  }, 2000)
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedType.value = label
+    setTimeout(() => {
+      if (copiedType.value === label) copiedType.value = ''
+    }, 2000)
+  } catch {
+    emit('notify', 'Tidak dapat menyalin otomatis ke clipboard. Silakan salin secara manual.', 'error')
+  }
 }
 
 const publicUrl = computed(() => {
@@ -155,7 +159,7 @@ const waShareLink = computed(() => `https://wa.me/?text=${encodeURIComponent(waB
 
 <template>
   <div class="grid gap-6 lg:grid-cols-3">
-    <form class="lg:col-span-2 rounded-2xl border border-hairline bg-surface p-6 shadow-sm space-y-5" @submit.prevent="savePortalSettings">
+    <form class="lg:col-span-2 rounded-2xl border border-hairline bg-surface p-6 shadow-sm space-y-5" novalidate @submit.prevent="savePortalSettings">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-bold text-ink">Pengaturan Portal, Jadwal &amp; Kunci Cek</h2>
       </div>
@@ -340,9 +344,11 @@ const waShareLink = computed(() => `https://wa.me/?text=${encodeURIComponent(waB
       <button
         type="submit"
         :disabled="savingPortal"
-        class="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
+        :aria-busy="savingPortal"
+        class="kb-btn inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        <Save class="h-4 w-4" />
+        <Loader2 v-if="savingPortal" class="h-4 w-4 animate-spin" aria-hidden="true" />
+        <Save v-else class="h-4 w-4" aria-hidden="true" />
         <span>{{ savingPortal ? 'Menyimpan...' : 'Simpan Pengaturan Portal' }}</span>
       </button>
     </form>
@@ -409,10 +415,12 @@ const waShareLink = computed(() => `https://wa.me/?text=${encodeURIComponent(waB
           <button
             type="button"
             :disabled="savingWa"
-            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-primary-soft disabled:opacity-60"
+            :aria-busy="savingWa"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-primary-soft disabled:opacity-60 disabled:cursor-not-allowed"
             @click="saveWaTemplateOnly"
           >
-            <Save class="h-3.5 w-3.5" />
+            <Loader2 v-if="savingWa" class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <Save v-else class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ savingWa ? 'Menyimpan...' : 'Simpan Template' }}</span>
           </button>
           <button

@@ -5,7 +5,10 @@ import {
   Plus,
   Trash2,
   FileCheck2,
-  AlertTriangle
+  AlertTriangle,
+  Pencil,
+  X,
+  Loader2
 } from 'lucide-vue-next'
 import {
   getEventPreset,
@@ -311,6 +314,8 @@ async function commitImport() {
 
 const addDialogRef = ref<HTMLDialogElement | null>(null)
 const { openDialog: openAddDialog, closeDialog: closeAddDialog } = useDialogLightDismiss(addDialogRef)
+const editingStudent = ref(false)
+const manualError = ref('')
 const manualForm = reactive({
   nisn: '',
   name: '',
@@ -326,36 +331,85 @@ const manualForm = reactive({
 })
 const savingManual = ref(false)
 
+function resetManualForm() {
+  Object.assign(manualForm, {
+    nisn: '',
+    name: '',
+    birthDate: '',
+    accessCode: '',
+    birthPlace: '',
+    className: '',
+    examNumber: '',
+    status: getEventPreset(props.evt?.event_type).defaultPositiveStatus,
+    averageScore: '',
+    docNumber: '',
+    customNote: ''
+  })
+}
+
+function openCreateStudentModal() {
+  editingStudent.value = false
+  manualError.value = ''
+  resetManualForm()
+  openAddDialog()
+}
+
+function openEditStudentModal(stu: Record<string, any>) {
+  editingStudent.value = true
+  manualError.value = ''
+  Object.assign(manualForm, {
+    nisn: stu.nisn || '',
+    name: stu.name || '',
+    birthDate: stu.birth_date || '',
+    accessCode: stu.access_code || '',
+    birthPlace: stu.birth_place || '',
+    className: stu.class_name || '',
+    examNumber: stu.exam_number || '',
+    status: stu.status || getEventPreset(props.evt?.event_type).defaultPositiveStatus,
+    averageScore: stu.average_score != null ? String(stu.average_score) : '',
+    docNumber: stu.doc_number || '',
+    customNote: stu.custom_note || ''
+  })
+  openAddDialog()
+}
+
 async function submitManualStudent() {
+  manualError.value = ''
+  if (!manualForm.nisn.trim() || !manualForm.name.trim()) {
+    manualError.value = `${props.primaryKeyLabel} dan Nama Lengkap wajib diisi.`
+    return
+  }
+  if (props.secondaryKeyMode === 'BIRTH_DATE' && !manualForm.birthDate) {
+    manualError.value = 'Tanggal Lahir wajib diisi.'
+    return
+  }
+  if (props.secondaryKeyMode === 'ACCESS_CODE' && !manualForm.accessCode.trim()) {
+    manualError.value = `${props.secondaryKeyLabel} wajib diisi.`
+    return
+  }
+
   savingManual.value = true
   try {
     await $fetch(`/api/dashboard/events/${props.eventId}/students`, {
       method: 'POST',
       body: {
         ...manualForm,
+        nisn: manualForm.nisn.trim(),
+        name: manualForm.name.trim(),
+        accessCode: manualForm.accessCode.trim(),
         averageScore: manualForm.averageScore ? Number(manualForm.averageScore) : null
       }
     })
     closeAddDialog()
-    Object.assign(manualForm, {
-      nisn: '',
-      name: '',
-      birthDate: '',
-      accessCode: '',
-      birthPlace: '',
-      className: '',
-      examNumber: '',
-      status: getEventPreset(props.evt?.event_type).defaultPositiveStatus,
-      averageScore: '',
-      docNumber: '',
-      customNote: ''
-    })
-    emit('notify', 'Data peserta berhasil disimpan.')
+    resetManualForm()
+    emit('notify', editingStudent.value ? 'Perubahan data peserta berhasil disimpan.' : 'Data peserta berhasil disimpan.')
+    editingStudent.value = false
     emit('refresh')
   } catch (err: any) {
-    emit('notify', err?.data?.statusMessage || 'Gagal menyimpan peserta.', 'error')
+    manualError.value = err?.data?.statusMessage || 'Gagal menyimpan peserta.'
     if (err?.statusCode === 402) {
       closeAddDialog()
+      emit('notify', manualError.value, 'error')
       emit('openProTab')
     }
   } finally {
@@ -470,7 +524,7 @@ async function confirmPurgeStudents() {
           <button
             type="button"
             class="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-canvas"
-            @click="openAddDialog"
+            @click="openCreateStudentModal"
           >
             <Plus class="h-4 w-4" />
             <span>Tambah Manual</span>
@@ -501,10 +555,16 @@ async function confirmPurgeStudents() {
             <button
               type="button"
               :disabled="importing || parsedPreview.validStudents.length === 0"
-              class="min-h-[40px] rounded-xl bg-status-positive px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              :class="
+                importMode === 'replace'
+                  ? 'bg-status-negative hover:opacity-90'
+                  : 'bg-status-positive hover:opacity-90'
+              "
+              class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
               @click="commitImport"
             >
-              {{ importing ? 'Menyimpan...' : 'Simpan ke Server' }}
+              <Loader2 v-if="importing" class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>{{ importing ? 'Menyimpan...' : importMode === 'replace' ? 'Ganti Semua Data' : 'Simpan ke Server' }}</span>
             </button>
             <button
               type="button"
@@ -514,6 +574,17 @@ async function confirmPurgeStudents() {
               Batal
             </button>
           </div>
+        </div>
+
+        <div
+          v-if="importMode === 'replace'"
+          role="alert"
+          class="flex items-start gap-2 rounded-xl border border-status-pending-border bg-status-pending-bg p-3 text-xs text-ink"
+        >
+          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-amber-800" aria-hidden="true" />
+          <p>
+            <strong class="text-amber-800">Perhatian:</strong> Mode <strong>Ganti Semua Data Lama</strong> akan menghapus seluruh peserta yang ada sebelumnya beserta riwayat pembukaan portal sebelum menyimpan file baru.
+          </p>
         </div>
 
         <div
@@ -533,7 +604,12 @@ async function confirmPurgeStudents() {
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
         <div class="flex flex-wrap items-center gap-3">
           <h2 id="student-table-heading" class="text-base font-bold text-ink">
-            Daftar Peserta ({{ students.length }})
+            <template v-if="filteredStudents.length !== students.length">
+              Menampilkan {{ filteredStudents.length }} dari {{ students.length }} peserta
+            </template>
+            <template v-else>
+              Daftar Peserta ({{ students.length }})
+            </template>
           </h2>
           <span class="rounded-full bg-status-positive-bg px-3 py-1 text-xs font-semibold text-status-positive tabular-nums">
             Sudah Cek: {{ checkedCount }} / {{ students.length }}
@@ -615,9 +691,20 @@ async function confirmPurgeStudents() {
               <span v-else class="text-ink-muted">Belum dibuka</span>
 
               <div class="flex items-center gap-1.5">
+                <button
+                  v-if="evt.is_demo !== 1"
+                  type="button"
+                  class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-hairline bg-surface px-2.5 py-1 font-semibold text-ink hover:bg-primary-soft"
+                  :aria-label="`Edit ${stu.name}`"
+                  @click="openEditStudentModal(stu)"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
                 <NuxtLink
                   :to="`/doc/${stu.verify_token}?preview=${evt.preview_token}`"
                   target="_blank"
+                  rel="noopener noreferrer"
                   class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-hairline bg-surface px-2.5 py-1 font-semibold text-ink hover:bg-primary-soft"
                 >
                   <FileCheck2 class="h-3.5 w-3.5" />
@@ -670,10 +757,21 @@ async function confirmPurgeStudents() {
                 </span>
                 <span v-else class="text-ink-muted">Belum</span>
               </td>
-              <td class="py-3 text-right space-x-2 whitespace-nowrap">
+              <td class="py-3 text-right space-x-1.5 whitespace-nowrap">
+                <button
+                  v-if="evt.is_demo !== 1"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 font-semibold text-ink hover:bg-primary-soft hover:text-primary"
+                  :aria-label="`Edit ${stu.name}`"
+                  @click="openEditStudentModal(stu)"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
                 <NuxtLink
                   :to="`/doc/${stu.verify_token}?preview=${evt.preview_token}`"
                   target="_blank"
+                  rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 rounded-lg border border-hairline px-2 py-1 font-semibold text-ink hover:bg-canvas"
                 >
                   <FileCheck2 class="h-3.5 w-3.5" />
@@ -704,18 +802,28 @@ async function confirmPurgeStudents() {
       class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-center justify-between mb-4">
-        <h1 id="add-student-title" class="font-serif text-xl font-medium text-ink">Tambah / Ubah Data Peserta</h1>
+        <h2 id="add-student-title" class="font-serif text-xl font-medium text-ink">
+          {{ editingStudent ? 'Ubah Data Peserta' : 'Tambah Data Peserta' }}
+        </h2>
         <button
           type="button"
           aria-label="Tutup dialog"
-          class="rounded-lg p-1.5 text-ink-muted hover:bg-canvas hover:text-ink"
+          class="flex h-9 w-9 items-center justify-center rounded-xl text-ink-muted hover:bg-canvas hover:text-ink transition-colors"
           @click="closeAddDialog"
         >
-          &times;
+          <X class="h-5 w-5" />
         </button>
       </div>
 
-      <form class="space-y-3.5" @submit.prevent="submitManualStudent">
+      <div
+        v-if="manualError"
+        role="alert"
+        class="mb-3 rounded-xl border border-status-negative-border bg-status-negative-bg px-3.5 py-2.5 text-xs text-status-negative"
+      >
+        {{ manualError }}
+      </div>
+
+      <form class="space-y-3.5" novalidate @submit.prevent="submitManualStudent">
         <div :class="secondaryKeyMode === 'NONE' ? '' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'">
           <div>
             <label for="m-nisn" class="block text-xs font-semibold text-ink">{{ primaryKeyLabel }}</label>
@@ -838,9 +946,11 @@ async function confirmPurgeStudents() {
           <button
             type="submit"
             :disabled="savingManual"
-            class="min-h-[44px] rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+            :aria-busy="savingManual"
+            class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {{ savingManual ? 'Menyimpan...' : 'Simpan Peserta' }}
+            <Loader2 v-if="savingManual" class="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>{{ savingManual ? 'Menyimpan...' : editingStudent ? 'Simpan Perubahan' : 'Simpan Peserta' }}</span>
           </button>
         </div>
       </form>
@@ -853,7 +963,7 @@ async function confirmPurgeStudents() {
       aria-labelledby="delete-student-title"
       class="w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
-      <h1 id="delete-student-title" class="font-serif text-lg font-medium text-ink">Hapus Data Peserta?</h1>
+      <h2 id="delete-student-title" class="font-serif text-lg font-medium text-ink">Hapus Data Peserta?</h2>
       <p class="mt-2 text-sm text-ink-muted">
         Anda akan menghapus data <strong>{{ deleteTarget?.name }}</strong> dari portal ini. Tindakan ini tidak dapat dibatalkan.
       </p>
@@ -888,9 +998,9 @@ async function confirmPurgeStudents() {
           <AlertTriangle class="h-5 w-5" />
         </div>
         <div>
-          <h1 id="purge-students-title" class="font-serif text-lg font-medium text-ink">
+          <h2 id="purge-students-title" class="font-serif text-lg font-medium text-ink">
             Bersihkan Seluruh Data Peserta
-          </h1>
+          </h2>
           <p class="mt-1 text-xs text-ink-muted leading-relaxed">
             Sesuai prinsip minimalisasi data (UU PDP), seluruh data peserta pada event ini akan dihapus permanen.
             Ketik slug portal <code class="font-mono font-bold text-ink">{{ evt?.slug }}</code> untuk konfirmasi.

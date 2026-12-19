@@ -1,13 +1,30 @@
 <script setup lang="ts">
-import { Printer, ShieldCheck, ArrowLeft } from 'lucide-vue-next'
+import { Printer, ShieldCheck, ArrowLeft, Loader2 } from 'lucide-vue-next'
 import { formatIndonesianBirthDate } from '~/utils/timezone'
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
 const preview = computed(() => (typeof route.query.preview === 'string' ? route.query.preview : ''))
 
-const { data: doc, error } = await useFetch(() => `/api/public/doc/${token.value}`, {
+const { data: doc, pending, error } = await useFetch(() => `/api/public/doc/${token.value}`, {
   query: computed(() => (preview.value ? { preview: preview.value } : {}))
+})
+
+const logoFailed = ref(false)
+watch(() => doc.value?.school?.logoUrl, () => {
+  logoFailed.value = false
+})
+
+const qrDataUri = computed(() => {
+  const svg = doc.value?.qrSvg
+  if (!svg) return ''
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(String(svg))}`
+})
+
+const backToPortalUrl = computed(() => {
+  if (!doc.value?.event?.slug) return '/'
+  const base = `/s/${doc.value.event.slug}`
+  return preview.value ? `${base}?preview=${encodeURIComponent(preview.value)}` : base
 })
 
 function triggerPrint() {
@@ -30,7 +47,7 @@ useSeoMeta({
       <div class="flex items-center gap-3">
         <NuxtLink
           v-if="doc"
-          :to="`/s/${doc.event.slug}`"
+          :to="backToPortalUrl"
           class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary"
         >
           <ArrowLeft class="h-4 w-4" />
@@ -41,6 +58,7 @@ useSeoMeta({
           v-if="doc"
           :to="`/verify/${token}`"
           target="_blank"
+          rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 text-xs font-semibold text-secondary hover:underline"
         >
           <ShieldCheck class="h-4 w-4" />
@@ -59,8 +77,14 @@ useSeoMeta({
       </button>
     </div>
 
+    <!-- Loading State -->
+    <div v-if="pending && !doc" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-10 text-center shadow-sm">
+      <Loader2 class="mx-auto h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+      <p class="mt-3 text-sm font-medium text-ink-muted">Memuat dokumen resmi...</p>
+    </div>
+
     <!-- Error State -->
-    <div v-if="error" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
+    <div v-else-if="error" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
       <h1 class="font-serif text-xl font-bold text-ink">Dokumen Tidak Dapat Diakses</h1>
       <p class="mt-2 text-sm text-ink-muted">
         {{ error?.data?.statusMessage || 'Dokumen resmi tidak ditemukan atau belum dirilis.' }}
@@ -82,9 +106,10 @@ useSeoMeta({
       <!-- Kop Surat -->
       <header class="flex items-center gap-3 sm:gap-4 border-b-[3px] border-double border-black pb-3">
         <img
-          :src="doc.school.logoUrl || '/images/tut-wuri.png'"
+          :src="logoFailed ? '/images/tut-wuri.png' : (doc.school.logoUrl || '/images/tut-wuri.png')"
           :alt="doc.school.name"
           class="h-14 w-14 sm:h-20 sm:w-20 object-contain shrink-0"
+          @error="logoFailed = true"
         />
         <div class="flex-1 text-center leading-tight">
           <p class="text-[11px] sm:text-sm font-bold uppercase tracking-wide">{{ doc.school.kopHeader1 }}</p>
@@ -96,7 +121,7 @@ useSeoMeta({
       </header>
 
       <!-- Title -->
-      <div class="mt-5 text-center">
+      <div class="mt-5 print:mt-3 text-center">
         <h2 class="text-base font-bold uppercase underline underline-offset-4">
           {{ doc.event.docHeading }}
         </h2>
@@ -104,7 +129,7 @@ useSeoMeta({
       </div>
 
       <!-- Intro -->
-      <p class="mt-5 text-sm leading-relaxed text-justify">
+      <p class="mt-5 print:mt-3 text-sm leading-relaxed text-justify">
         {{ doc.event.sklIntroText }}
       </p>
 
@@ -152,7 +177,7 @@ useSeoMeta({
       </table>
 
       <!-- Decision Box -->
-      <div class="my-4 border-2 border-black py-2 text-center">
+      <div class="my-4 print:my-2.5 border-2 border-black py-2 print:py-1.5 text-center">
         <p class="text-xs">{{ doc.event.docDecisionLead }}</p>
         <p class="mt-0.5 text-2xl font-extrabold tracking-widest uppercase">{{ doc.student.status }}</p>
       </div>
@@ -182,15 +207,22 @@ useSeoMeta({
         </table>
       </div>
 
-      <p class="mt-4 text-sm leading-relaxed text-justify">
+      <p class="mt-4 print:mt-3 text-sm leading-relaxed text-justify">
         {{ doc.event.docClosingText }}
       </p>
 
       <!-- Dual Validation Footer (QR + Principal Signature) -->
-      <div class="mt-6 flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between print:flex-row print:items-end print:justify-between break-inside-avoid">
+      <div class="mt-6 print:mt-4 flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between print:flex-row print:items-end print:justify-between break-inside-avoid">
         <!-- QR Verification -->
         <div class="flex items-center gap-3">
-          <div class="shrink-0 border border-stone-300 p-1 bg-white" v-html="doc.qrSvg" />
+          <div class="shrink-0 border border-stone-300 p-1 bg-white">
+            <img
+              v-if="qrDataUri"
+              :src="qrDataUri"
+              alt="QR Code Verifikasi Dokumen"
+              class="h-24 w-24 print:h-20 print:w-20"
+            />
+          </div>
           <div class="text-[10px] leading-snug text-stone-700 max-w-[190px]">
             <p class="font-bold text-black">Dokumen Terverifikasi Digital</p>
             <p>Pindai QR Code untuk memeriksa keaslian dokumen di sistem Kabary.</p>

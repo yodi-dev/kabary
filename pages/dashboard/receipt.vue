@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeft, Printer, ShieldCheck } from 'lucide-vue-next'
+import { ArrowLeft, Loader2, Printer, ShieldCheck } from 'lucide-vue-next'
 
-const { data: receipt, error } = await useFetch('/api/dashboard/receipt')
+const { data: receipt, pending, error } = await useFetch('/api/dashboard/receipt')
 if (error.value?.statusCode === 401) {
   await navigateTo('/login')
 }
@@ -42,8 +42,14 @@ useSeoMeta({
       </button>
     </div>
 
+    <!-- Loading State -->
+    <div v-if="pending && !receipt" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-10 text-center shadow-sm">
+      <Loader2 class="mx-auto h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+      <p class="mt-3 text-sm font-medium text-ink-muted">Memuat kwitansi SPJ BOS...</p>
+    </div>
+
     <!-- Error / Non-Pro -->
-    <div v-if="error" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
+    <div v-else-if="error" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
       <h1 class="font-serif text-xl font-bold text-ink">Kwitansi Belum Tersedia</h1>
       <p class="mt-2 text-sm text-ink-muted">
         {{ error?.data?.statusMessage || 'Kwitansi SPJ BOS hanya tersedia untuk akun Paket Pro Sekolah.' }}
@@ -165,7 +171,7 @@ useSeoMeta({
         <div class="text-center sm:text-right">
           <p class="text-xs text-ink-muted print:text-black">Indonesia, {{ receipt.activatedAtLocal }}</p>
           <p class="font-semibold">Penerima,</p>
-          <div class="my-4 inline-flex items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3.5 py-2 text-xs font-bold text-accent print:border-black print:bg-white print:text-black">
+          <div class="my-4 inline-flex items-center gap-1.5 rounded-lg border border-amber-800/30 bg-accent-soft px-3.5 py-2 text-xs font-bold text-amber-800 print:border-black print:bg-white print:text-black">
             <ShieldCheck class="h-4 w-4" />
             <span>TERVERIFIKASI AWANBEO</span>
           </div>

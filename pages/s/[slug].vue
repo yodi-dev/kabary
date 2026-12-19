@@ -7,7 +7,10 @@ import {
   AlertTriangle,
   FileDown,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Loader2,
+  AlertCircle,
+  X
 } from 'lucide-vue-next'
 import { getPortalTheme } from '~/utils/themes'
 import { formatIndonesianAnnouncementTime, formatIndonesianBirthDate, type IndonesiaTimezone } from '~/utils/timezone'
@@ -19,12 +22,17 @@ const previewToken = computed(() => (typeof route.query.preview === 'string' ? r
 const appUrl = String(config.public.appUrl || 'https://kabary.awanbeo.my.id').replace(/\/+$/, '')
 const ogImageUrl = `${appUrl}/images/og-kabary.png`
 
-const { data: portal, error: fetchError, refresh } = await useFetch(
+const { data: portal, pending, error: fetchError, refresh } = await useFetch(
   () => `/api/public/events/${slug.value}`,
   {
     query: computed(() => (previewToken.value ? { preview: previewToken.value } : {}))
   }
 )
+
+const logoFailed = ref(false)
+watch(() => portal.value?.school?.logoUrl, () => {
+  logoFailed.value = false
+})
 
 const theme = computed(() => getPortalTheme(portal.value?.event?.themeColor))
 const primaryKeyLabel = computed(() => portal.value?.event?.primaryKeyLabel || 'NISN')
@@ -68,17 +76,41 @@ const countdownParts = computed(() => {
   return { days, hours, minutes, seconds }
 })
 
+const refreshingPortal = ref(false)
+let nextRetryAt = 0
+
+function stopCountdownTimer() {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
 onMounted(() => {
+  if (portal.value?.isOpen) return
   timer = setInterval(async () => {
     nowTick.value = Date.now()
-    if (portal.value && !portal.value.isOpen && remainingMs.value <= 0) {
-      await refresh()
+    if (portal.value?.isOpen) {
+      stopCountdownTimer()
+      return
+    }
+    if (portal.value && remainingMs.value <= 0 && !refreshingPortal.value && Date.now() >= nextRetryAt) {
+      refreshingPortal.value = true
+      nextRetryAt = Date.now() + 3000
+      try {
+        await refresh()
+        if (portal.value?.isOpen) {
+          stopCountdownTimer()
+        }
+      } finally {
+        refreshingPortal.value = false
+      }
     }
   }, 1000)
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  stopCountdownTimer()
 })
 
 // Student check form
@@ -207,8 +239,17 @@ useHead({
       Mode Pratinjau Operator Aktif — Countdown dilewati &amp; statistik pembukaan peserta tidak dicatat.
     </div>
 
+    <!-- Loading State -->
+    <div
+      v-if="pending && !portal"
+      class="my-auto w-full max-w-md rounded-3xl border border-hairline bg-surface p-10 text-center shadow-sm"
+    >
+      <Loader2 class="mx-auto h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+      <p class="mt-3 text-sm font-medium text-ink-muted">Memuat portal pengumuman...</p>
+    </div>
+
     <!-- Error 404 -->
-    <div v-if="fetchError" class="my-auto w-full max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
+    <div v-else-if="fetchError" class="my-auto w-full max-w-md rounded-2xl border border-hairline bg-surface p-8 text-center shadow-sm">
       <h1 class="font-serif text-2xl font-medium text-ink">Portal Tidak Ditemukan</h1>
       <p class="mt-2 text-sm text-ink-muted">
         Tautan pengumuman tidak valid atau belum dipublikasikan oleh operator sekolah.
@@ -226,9 +267,10 @@ useHead({
       <!-- School Header -->
       <div class="text-center">
         <img
-          :src="portal.school.logoUrl || '/images/tut-wuri.png'"
+          :src="logoFailed ? '/images/tut-wuri.png' : (portal.school.logoUrl || '/images/tut-wuri.png')"
           :alt="`Logo ${portal.school.name}`"
           class="mx-auto h-20 w-20 object-contain drop-shadow-sm"
+          @error="logoFailed = true"
         />
         <span
           :class="[theme.badgeBg, theme.badgeText]"
@@ -271,19 +313,19 @@ useHead({
         </p>
 
         <div class="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ countdownParts.days }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Hari</span>
           </div>
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.hours).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Jam</span>
           </div>
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-ink sm:text-3xl">{{ String(countdownParts.minutes).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Menit</span>
           </div>
-          <div class="kb-card-hover rounded-2xl border border-hairline bg-canvas p-3">
+          <div class="rounded-2xl border border-hairline bg-canvas p-3">
             <span class="block font-mono tabular-nums text-2xl font-bold text-status-negative sm:text-3xl">{{ String(countdownParts.seconds).padStart(2, '0') }}</span>
             <span class="text-[11px] font-semibold uppercase text-ink-muted">Detik</span>
           </div>
@@ -327,12 +369,13 @@ useHead({
           v-if="checkError"
           role="alert"
           aria-live="polite"
-          class="mb-4 rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
+          class="mb-4 flex items-start gap-2.5 rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
         >
-          {{ checkError }}
+          <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{{ checkError }}</span>
         </div>
 
-        <form class="space-y-4" @submit.prevent="handleCheck">
+        <form class="space-y-4" novalidate @submit.prevent="handleCheck">
           <div>
             <label for="student-primary-key" class="block text-sm font-semibold text-ink">
               {{ primaryKeyLabel }}
@@ -345,10 +388,9 @@ useHead({
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
-              required
-              placeholder="Contoh: 0134567890"
+              :placeholder="primaryKeyLabel.toUpperCase().includes('NISN') ? 'Contoh: 0134567890' : `Masukkan ${primaryKeyLabel}`"
               :class="theme.ringFocus"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink focus:outline-none focus:ring-2"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2"
               @input="checkError = ''"
             />
           </div>
@@ -362,7 +404,6 @@ useHead({
               v-model="secondaryKey"
               name="secondaryKey"
               type="date"
-              required
               :class="theme.ringFocus"
               class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base text-ink focus:outline-none focus:ring-2"
               @input="checkError = ''"
@@ -381,10 +422,9 @@ useHead({
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
-              required
               placeholder="Masukkan PIN / Kode Akses"
               :class="theme.ringFocus"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink focus:outline-none focus:ring-2"
+              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-4 py-2.5 text-base font-mono text-ink placeholder:text-ink-muted/70 focus:outline-none focus:ring-2"
               @input="checkError = ''"
             />
           </div>
@@ -392,10 +432,12 @@ useHead({
           <button
             type="submit"
             :disabled="checking"
+            :aria-busy="checking"
             :class="theme.primaryBtn"
-            class="kb-btn mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:opacity-60"
+            class="kb-btn mt-2 inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Search class="h-4 w-4" />
+            <Loader2 v-if="checking" class="h-4 w-4 animate-spin" aria-hidden="true" />
+            <Search v-else class="h-4 w-4" aria-hidden="true" />
             <span>{{ checking ? 'Memeriksa Data...' : 'Buka Amplop Kabar' }}</span>
           </button>
         </form>
@@ -429,18 +471,18 @@ useHead({
               <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 {{ portal?.school?.name }}
               </p>
-              <h1 id="result-modal-title" class="font-serif text-xl font-medium text-ink">
+              <h2 id="result-modal-title" class="font-serif text-xl font-medium text-ink">
                 Kabar Resmi Peserta
-              </h1>
+              </h2>
             </div>
           </div>
           <button
             type="button"
             aria-label="Tutup hasil pengumuman"
-            class="rounded-xl p-1.5 text-ink-muted hover:bg-canvas hover:text-ink text-xl leading-none"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:bg-canvas hover:text-ink transition-colors"
             @click="closeResultDialog"
           >
-            &times;
+            <X class="h-5 w-5" />
           </button>
         </div>
 
@@ -539,6 +581,7 @@ useHead({
             v-if="resultData.docToken || resultData.sklToken"
             :to="`/doc/${resultData.docToken || resultData.sklToken}${previewToken ? `?preview=${previewToken}` : ''}`"
             target="_blank"
+            rel="noopener noreferrer"
             class="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white hover:bg-primary-hover transition"
           >
             <FileDown class="h-4 w-4" />

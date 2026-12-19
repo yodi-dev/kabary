@@ -35,9 +35,6 @@ const currentYear = new Date().getFullYear()
       </NuxtLink>
 
       <div class="max-w-sm space-y-6 my-auto py-8">
-        <span class="inline-flex items-center gap-2 rounded-full border border-status-pending-border bg-accent-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
-          Panel Operator Resmi
-        </span>
         <p class="font-serif text-3xl font-semibold leading-tight text-ink [text-wrap:balance]">
           Kelola pengumuman sekolah dengan tenang, rapi, dan aman.
         </p>
@@ -77,7 +74,7 @@ const currentYear = new Date().getFullYear()
       </div>
 
       <p class="text-xs text-ink-muted">
-        &copy; {{ currentYear }} Kabary by Awanbeo · Portal Resmi Sekolah Indonesia
+        &copy; {{ currentYear }} Kabary by Awanbeo · Platform Pengumuman Digital Sekolah
       </p>
     </aside>
 
@@ -97,7 +94,7 @@ const currentYear = new Date().getFullYear()
         </div>
 
         <p v-if="showMobileFooter" class="mt-6 text-center text-xs text-ink-muted lg:hidden">
-          &copy; {{ currentYear }} Kabary by Awanbeo · Portal Resmi Sekolah Indonesia
+          &copy; {{ currentYear }} Kabary by Awanbeo · Platform Pengumuman Digital Sekolah
         </p>
       </div>
     </main>

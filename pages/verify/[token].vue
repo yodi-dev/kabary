@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { ShieldCheck, XCircle, ExternalLink } from 'lucide-vue-next'
+import { ShieldCheck, XCircle, ExternalLink, Loader2, ArrowLeft } from 'lucide-vue-next'
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
 
-const { data, error } = await useFetch(() => `/api/public/verify/${token.value}`)
+const { data, pending, error } = await useFetch(() => `/api/public/verify/${token.value}`)
+
+const logoFailed = ref(false)
+watch(() => data.value?.school?.logoUrl, () => {
+  logoFailed.value = false
+})
+
+function statusColorClass(status: string) {
+  const upper = (status || '').toUpperCase()
+  if (['LULUS', 'DITERIMA', 'LOLOS', 'TERDAFTAR'].includes(upper)) return 'text-status-positive'
+  if (['DITUNDA', 'CADANGAN', 'VERIFIKASI'].includes(upper)) return 'text-amber-800'
+  return 'text-status-negative'
+}
 
 useSeoMeta({
   title: 'Verifikasi Keaslian Dokumen | Kabary by Awanbeo',
@@ -25,7 +37,12 @@ useSeoMeta({
         </div>
       </div>
 
-      <div v-if="error" class="text-center py-4">
+      <div v-if="pending && !data" class="text-center py-8">
+        <Loader2 class="mx-auto h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+        <p class="mt-3 text-sm font-medium text-ink-muted">Memverifikasi keaslian dokumen...</p>
+      </div>
+
+      <div v-else-if="error" class="text-center py-4">
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-negative-bg text-status-negative">
           <XCircle class="h-8 w-8" />
         </div>
@@ -33,6 +50,13 @@ useSeoMeta({
         <p class="mt-2 text-sm text-ink-muted leading-relaxed">
           QR Code atau token verifikasi dokumen tidak ditemukan di sistem resmi Kabary.
         </p>
+        <NuxtLink
+          to="/"
+          class="mt-6 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover transition"
+        >
+          <ArrowLeft class="h-3.5 w-3.5" />
+          <span>Kembali ke Beranda</span>
+        </NuxtLink>
       </div>
 
       <div v-else-if="data">
@@ -46,9 +70,10 @@ useSeoMeta({
 
         <div class="mt-5 flex items-center gap-3 border-b border-hairline pb-4">
           <img
-            :src="data.school.logoUrl || '/images/tut-wuri.png'"
+            :src="logoFailed ? '/images/tut-wuri.png' : (data.school.logoUrl || '/images/tut-wuri.png')"
             :alt="data.school.name"
             class="h-12 w-12 object-contain shrink-0"
+            @error="logoFailed = true"
           />
           <div>
             <p class="text-sm font-bold text-ink">{{ data.school.name }}</p>
@@ -73,7 +98,7 @@ useSeoMeta({
           </div>
           <div class="flex justify-between gap-4">
             <dt class="text-ink-muted">Status</dt>
-            <dd class="font-bold text-status-positive">{{ data.student.status }}</dd>
+            <dd :class="statusColorClass(data.student.status)" class="font-bold">{{ data.student.status }}</dd>
           </div>
           <div class="flex justify-between gap-4">
             <dt class="text-ink-muted">Nomor Surat</dt>
