@@ -13,8 +13,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  Loader2,
-  Building2
+  Loader2
 } from 'lucide-vue-next'
 import { formatIndonesianAnnouncementTime, type IndonesiaTimezone } from '~/utils/timezone'
 
@@ -36,6 +35,12 @@ const { data: eventsData, refresh: refreshEvents } = await useFetch('/api/dashbo
 
 const school = computed(() => meData.value?.school as any)
 const events = computed(() => (eventsData.value?.events || []) as any[])
+const { setCachedEventsCount } = useActiveEventTab()
+watch(
+  () => events.value.length,
+  (count) => setCachedEventsCount(count),
+  { immediate: true }
+)
 const quota = computed(() => (eventsData.value?.quota || {
   plan: school.value?.plan || 'FREE',
   addons: school.value?.addons || {},
@@ -177,49 +182,12 @@ async function copyPortalUrl(slug: string) {
     <DashboardTopbar
       :school="school"
       :is-pro="isPro"
+      :active-section="activeTab"
+      :events-count="events.length"
+      :is-school-profile-complete="isSchoolProfileComplete"
       @open-plan="planDialogRef?.open()"
-    >
-      <template #tabs>
-        <div
-          role="tablist"
-          aria-label="Navigasi dashboard sekolah"
-          class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6"
-        >
-          <button
-            id="dashboard-tab-events"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'events'"
-            aria-controls="dashboard-panel-events"
-            :class="activeTab === 'events' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-            class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition tabular-nums"
-            @click="selectTab('events')"
-          >
-            Daftar Pengumuman ({{ events.length }})
-          </button>
-          <button
-            id="dashboard-tab-school"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'school'"
-            aria-controls="dashboard-panel-school"
-            :class="activeTab === 'school' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-            class="inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm whitespace-nowrap transition"
-            @click="selectTab('school')"
-          >
-            <Building2 class="h-4 w-4" aria-hidden="true" />
-            <span>Profil &amp; Kop Sekolah</span>
-            <span
-              v-if="!isSchoolProfileComplete"
-              class="inline-flex items-center gap-1 rounded-full bg-status-pending-bg px-2 py-0.5 text-[10px] font-bold text-status-pending"
-            >
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-              <span>Perlu dilengkapi</span>
-            </span>
-          </button>
-        </div>
-      </template>
-    </DashboardTopbar>
+      @select-section="selectTab"
+    />
 
     <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <!-- Tab 1: Daftar Pengumuman -->

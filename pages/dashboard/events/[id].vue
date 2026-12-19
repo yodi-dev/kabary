@@ -77,6 +77,26 @@ const isKopReady = computed(() =>
 const isScheduleReady = computed(() => Boolean(evt.value?.announcement_at && evt.value?.title))
 const isStudentsReady = computed(() => students.value.length > 0)
 
+const { setActiveEvent } = useActiveEventTab()
+watch(
+  [eventId, () => evt.value?.title, activeTab],
+  ([id, title, tab]) => {
+    if (id && title) {
+      setActiveEvent({ id, title, tab })
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (typeof tab === 'string' && VALID_TABS.has(tab as EventTabKey)) {
+      activeTab.value = tab as EventTabKey
+    }
+  }
+)
+
 const planDialogRef = ref<{ open: () => void; close: () => void } | null>(null)
 
 const copiedSlug = ref(false)
@@ -166,10 +186,12 @@ watch(
 
 <template>
   <div class="min-h-screen bg-canvas text-ink">
-    <!-- Global Topbar (Identical to /dashboard) -->
+    <!-- Global Topbar (Identical to /dashboard with contextual event tab) -->
     <DashboardTopbar
       :school="school"
       :is-pro="isPro"
+      active-section="event"
+      :is-school-profile-complete="isKopReady"
       :link-school-to-dashboard="true"
       @open-plan="planDialogRef?.open()"
     />
@@ -237,16 +259,7 @@ watch(
 
     <main v-else-if="evt" class="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-5">
       <!-- Event Context Header -->
-      <div class="space-y-3">
-        <NuxtLink
-          to="/dashboard"
-          class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-primary transition"
-        >
-          <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Semua Pengumuman</span>
-        </NuxtLink>
-
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2.5">
               <h1 class="font-serif text-2xl font-medium text-ink sm:text-3xl">
@@ -303,7 +316,6 @@ watch(
               <span>Buka Portal</span>
             </NuxtLink>
           </div>
-        </div>
       </div>
 
       <!-- 3-Step Tabs (Sticky on Scroll) -->
