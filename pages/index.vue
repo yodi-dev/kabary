@@ -4,7 +4,12 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Check
+  Check,
+  Search,
+  AlertTriangle,
+  FileDown,
+  Menu,
+  X
 } from 'lucide-vue-next'
 
 const config = useRuntimeConfig()
@@ -83,6 +88,7 @@ useHead({
 })
 
 // Interactive Simulator State (Figcraft Section 4)
+const mobileMenuOpen = ref(false)
 const simNisn = ref('0098412573')
 const simBirthDate = ref('2011-08-14')
 const simError = ref('')
@@ -90,9 +96,11 @@ const simError = ref('')
 interface SimStudent {
   nisn: string
   name: string
+  birthDateDisplay: string
   className: string
   average: string
   status: 'LULUS' | 'DITUNDA'
+  grades: { subject: string; score: string }[]
   note: string
 }
 
@@ -100,17 +108,25 @@ const SIM_RECORDS: Record<string, SimStudent> = {
   '0098412573': {
     nisn: '0098412573',
     name: 'Nadira Kusuma Putri',
+    birthDateDisplay: '14 Agustus 2011',
     className: 'IX-A',
     average: '92,00',
     status: 'LULUS',
+    grades: [
+      { subject: 'Matematika', score: '92,00' },
+      { subject: 'Bahasa Indonesia', score: '94,00' },
+      { subject: 'Ilmu Pengetahuan Alam', score: '90,00' }
+    ],
     note: 'Selamat atas kelulusan ananda. Silakan unduh Surat Keterangan Lulus (SKL) resmi ber-QR Code di bawah ini untuk keperluan pendaftaran jenjang berikutnya.'
   },
   '0098412574': {
     nisn: '0098412574',
     name: 'Dimas Pratama Putra',
+    birthDateDisplay: '14 Agustus 2011',
     className: 'IX-B',
     average: '—',
     status: 'DITUNDA',
+    grades: [],
     note: 'Harap menghadap Wali Kelas IX-B atau Panitia Kelulusan untuk penyelesaian administrasi perpustakaan sebelum SKL diterbitkan.'
   }
 }
@@ -156,7 +172,7 @@ function fillSimPreset(nisn: string) {
           <a href="#harga" class="kb-nav-link hover:text-primary transition-colors">Harga</a>
         </nav>
 
-        <div class="flex items-center gap-2.5">
+        <div class="hidden sm:flex items-center gap-2.5">
           <NuxtLink
             to="/login"
             class="kb-btn inline-flex min-h-[40px] items-center rounded-xl border border-hairline bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-primary-soft"
@@ -166,6 +182,46 @@ function fillSimPreset(nisn: string) {
           <NuxtLink
             to="/register"
             class="kb-btn inline-flex min-h-[40px] items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover shadow-sm"
+          >
+            Buat Portal Gratis
+          </NuxtLink>
+        </div>
+
+        <button
+          type="button"
+          class="inline-flex sm:hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-hairline bg-surface text-ink hover:bg-primary-soft"
+          :aria-expanded="mobileMenuOpen"
+          aria-label="Buka menu navigasi"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <X v-if="mobileMenuOpen" class="h-5 w-5" />
+          <Menu v-else class="h-5 w-5" />
+        </button>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div
+        v-if="mobileMenuOpen"
+        class="border-t border-hairline bg-surface px-4 py-4 sm:hidden space-y-3"
+      >
+        <nav aria-label="Navigasi mobile" class="flex flex-col gap-1 text-sm font-medium text-ink">
+          <a href="#multi-event" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Multi-Event</a>
+          <a href="#alur" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Cara Kerja</a>
+          <a href="#demo" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Simulasi Demo</a>
+          <a href="#harga" class="rounded-xl px-3 py-2.5 hover:bg-canvas" @click="mobileMenuOpen = false">Harga</a>
+        </nav>
+        <div class="grid grid-cols-2 gap-2 border-t border-hairline pt-3">
+          <NuxtLink
+            to="/login"
+            class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-hairline bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-primary-soft"
+            @click="mobileMenuOpen = false"
+          >
+            Masuk Operator
+          </NuxtLink>
+          <NuxtLink
+            to="/register"
+            class="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
+            @click="mobileMenuOpen = false"
           >
             Buat Portal Gratis
           </NuxtLink>
@@ -546,9 +602,9 @@ function fillSimPreset(nisn: string) {
               <span class="h-2.5 w-2.5 rounded-full bg-accent/60"></span>
               <span class="h-2.5 w-2.5 rounded-full bg-status-positive/60"></span>
             </div>
-            <div class="inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas px-4 py-1 font-mono text-[11px] text-ink-muted">
-              <span class="h-2 w-2 rounded-full bg-status-positive"></span>
-              <span>https://kabary.awanbeo.my.id/s/smpn1-contoh-2026</span>
+            <div class="inline-flex max-w-full items-center gap-2 rounded-full border border-hairline bg-canvas px-3 py-1 font-mono text-[10px] sm:text-[11px] text-ink-muted overflow-hidden">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-status-positive"></span>
+              <span class="truncate">kabary.awanbeo.my.id/s/smpn1-contoh-2026</span>
             </div>
             <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
               Simulasi Interaktif
@@ -556,18 +612,23 @@ function fillSimPreset(nisn: string) {
           </div>
 
           <div class="grid gap-6 p-5 sm:p-8 lg:grid-cols-2 items-stretch">
-            <!-- Left: Interactive Form -->
+            <!-- Left: Interactive Form (mirrors /s/[slug]) -->
             <div class="flex flex-col justify-between rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
               <div>
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 class="font-serif text-xl font-bold text-ink">SMPN 1 Contoh Nusantara</h3>
-                    <p class="text-xs text-ink-muted">Pengumuman Kelulusan TA 2025/2026</p>
+                <div class="text-center">
+                  <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary bg-canvas text-primary shadow-sm">
+                    <div class="flex h-6 w-5 items-center justify-center rounded-sm border border-primary">
+                      <span class="h-2 w-2 rounded-full bg-accent"></span>
+                    </div>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 rounded-full border border-status-positive-border bg-status-positive-bg px-2.5 py-1 text-[10px] font-bold text-status-positive">
-                    <span class="h-1.5 w-1.5 rounded-full bg-status-positive"></span>
-                    PORTAL TERBUKA · RESMI
+                  <span class="mt-3 inline-block rounded-full bg-primary-soft px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                    Tahun Ajaran 2025/2026
                   </span>
+                  <h3 class="mt-2 text-sm font-bold text-ink">Pengumuman Kelulusan Kelas IX</h3>
+                  <p class="font-serif text-xl font-semibold text-primary">SMPN 1 Contoh Nusantara</p>
+                  <p class="mt-1 text-xs text-ink-muted">
+                    Masukkan NISN dan Tanggal Lahir untuk membuka hasil pengumuman resmi.
+                  </p>
                 </div>
 
                 <div
@@ -578,16 +639,15 @@ function fillSimPreset(nisn: string) {
                   {{ simError }}
                 </div>
 
-                <form class="mt-5 space-y-4" @submit.prevent="runSimCheck">
+                <form class="mt-5 space-y-3.5" @submit.prevent="runSimCheck">
                   <div>
                     <label for="sim-nisn" class="block text-xs font-bold text-ink">NISN (10 Digit)</label>
                     <input
                       id="sim-nisn"
                       v-model="simNisn"
                       type="text"
-                      class="mt-1.5 block w-full min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 font-mono text-sm font-semibold text-ink focus:border-primary focus:outline-none"
+                      class="mt-1 block w-full min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 font-mono text-sm font-semibold text-ink focus:border-primary focus:outline-none"
                     />
-                    <p class="mt-1 text-[11px] text-ink-muted">Masukkan 10 digit NISN sesuai kartu peserta ujian.</p>
                   </div>
 
                   <div>
@@ -596,21 +656,22 @@ function fillSimPreset(nisn: string) {
                       id="sim-bdate"
                       v-model="simBirthDate"
                       type="date"
-                      class="mt-1.5 block w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none"
+                      class="mt-1 block w-full min-h-[44px] rounded-xl border border-hairline bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    class="kb-btn w-full min-h-[46px] rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+                    class="kb-btn inline-flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
                   >
-                    Buka Amplop Pengumuman
+                    <Search class="h-4 w-4" />
+                    <span>Buka Amplop Kabar</span>
                   </button>
                 </form>
               </div>
 
               <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-4">
-                <span class="font-mono text-[11px] font-semibold text-ink-muted">Isi cepat (Tgl 14/08/2011):</span>
+                <span class="font-mono text-[11px] font-semibold text-ink-muted">Isi cepat (14/08/2011):</span>
                 <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -640,45 +701,96 @@ function fillSimPreset(nisn: string) {
               </div>
             </div>
 
-            <!-- Right: Amplop Kabar Result Card -->
+            <!-- Right: Amplop Kabar Result Card (mirrors /s/[slug] modal) -->
             <div class="flex flex-col">
               <Transition name="kb-swap" mode="out-in">
                 <div
                   :key="simResult.nisn"
-                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md"
+                  class="flex h-full flex-col justify-between rounded-2xl border border-hairline border-t-4 border-t-accent bg-surface p-6 shadow-sm transition-shadow duration-200 hover:shadow-md space-y-4"
                 >
-                  <div>
-                    <span
-                      :class="
-                        simResult.status === 'LULUS'
-                          ? 'border-status-positive-border bg-status-positive-bg text-status-positive'
-                          : 'border-status-pending-border bg-status-pending-bg text-status-pending'
-                      "
-                      class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold"
+                  <div class="space-y-4">
+                    <div class="flex items-center gap-2.5">
+                      <BrandMark :size="26" />
+                      <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                          SMPN 1 Contoh Nusantara
+                        </p>
+                        <h3 class="font-serif text-lg font-medium text-ink leading-tight">
+                          Kabar Resmi Peserta
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div
+                      v-if="simResult.status === 'LULUS'"
+                      class="flex items-center gap-3 rounded-2xl border border-status-positive-border bg-status-positive-bg px-4 py-3 text-status-positive"
                     >
-                      <span
-                        :class="simResult.status === 'LULUS' ? 'bg-status-positive' : 'bg-accent'"
-                        class="h-1.5 w-1.5 rounded-full"
-                      ></span>
-                      {{ simResult.status === 'LULUS' ? 'SELAMAT · DINYATAKAN LULUS' : 'STATUS PENGUMUMAN · DITUNDA' }}
-                    </span>
+                      <CheckCircle2 class="h-6 w-6 shrink-0" />
+                      <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider">Hasil Resmi</p>
+                        <p class="text-sm font-extrabold sm:text-base">SELAMAT! DINYATAKAN LULUS</p>
+                      </div>
+                    </div>
+                    <div
+                      v-else
+                      class="flex items-center gap-3 rounded-2xl border border-status-pending-border bg-status-pending-bg px-4 py-3 text-status-pending"
+                    >
+                      <AlertTriangle class="h-6 w-6 shrink-0" />
+                      <div>
+                        <p class="text-[10px] font-semibold uppercase tracking-wider">Status Pengumuman</p>
+                        <p class="text-sm font-extrabold sm:text-base">PENGUMUMAN DITUNDA</p>
+                      </div>
+                    </div>
 
-                    <h3 class="mt-4 font-serif text-2xl font-bold text-ink">{{ simResult.name }}</h3>
-                    <p class="mt-1 font-mono text-xs text-ink-muted">
-                      NISN {{ simResult.nisn }} · Kelas {{ simResult.className }} · Rata-rata {{ simResult.average }}
-                    </p>
+                    <div class="rounded-xl border border-hairline bg-canvas p-3.5 text-xs">
+                      <dl class="grid grid-cols-3 gap-y-1.5">
+                        <dt class="font-semibold text-ink-muted">Nama Peserta</dt>
+                        <dd class="col-span-2 font-bold text-ink">{{ simResult.name }}</dd>
+                        <dt class="font-semibold text-ink-muted">NISN</dt>
+                        <dd class="col-span-2 font-mono text-ink">{{ simResult.nisn }}</dd>
+                        <dt class="font-semibold text-ink-muted">Tanggal Lahir</dt>
+                        <dd class="col-span-2 text-ink">{{ simResult.birthDateDisplay }}</dd>
+                        <dt class="font-semibold text-ink-muted">Kelas</dt>
+                        <dd class="col-span-2 text-ink">{{ simResult.className }}</dd>
+                        <template v-if="simResult.status === 'LULUS'">
+                          <dt class="font-semibold text-ink-muted">Rata-rata</dt>
+                          <dd class="col-span-2 font-bold text-ink tabular-nums">{{ simResult.average }}</dd>
+                        </template>
+                      </dl>
+                    </div>
 
-                    <div class="mt-5 rounded-xl border border-hairline bg-canvas p-4 text-xs leading-relaxed text-ink">
+                    <div
+                      v-if="simResult.grades.length > 0"
+                      class="overflow-hidden rounded-xl border border-hairline text-xs"
+                    >
+                      <table class="w-full text-left">
+                        <thead class="bg-canvas text-ink-muted">
+                          <tr>
+                            <th class="px-3 py-1.5 font-semibold">Mata Pelajaran</th>
+                            <th class="px-3 py-1.5 text-right font-semibold">Nilai</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-hairline">
+                          <tr v-for="g in simResult.grades" :key="g.subject">
+                            <td class="px-3 py-1.5 text-ink">{{ g.subject }}</td>
+                            <td class="px-3 py-1.5 text-right font-mono font-semibold text-ink tabular-nums">{{ g.score }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div class="rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-ink">
                       {{ simResult.note }}
                     </div>
                   </div>
 
-                  <div class="mt-6 flex flex-wrap gap-2.5 border-t border-hairline pt-4">
+                  <div class="flex flex-wrap gap-2.5 border-t border-hairline pt-4">
                     <NuxtLink
                       to="/s/sdn-merdeka-01-demo"
-                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                      class="kb-btn inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
                     >
-                      Coba Demo Portal &amp; SKL
+                      <FileDown class="h-4 w-4" />
+                      <span>Coba Portal &amp; SKL Asli</span>
                     </NuxtLink>
                     <NuxtLink
                       to="/s/smpn-nusantara-countdown-demo"

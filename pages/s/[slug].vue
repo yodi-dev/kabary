@@ -419,7 +419,7 @@ useHead({
       ref="resultDialogRef"
       closedby="any"
       aria-labelledby="result-modal-title"
-      class="w-full max-w-lg rounded-3xl border border-hairline border-t-4 border-t-accent bg-surface p-6 sm:p-8 shadow-2xl"
+      class="w-[calc(100%-1.5rem)] max-w-lg rounded-3xl border border-hairline border-t-4 border-t-accent bg-surface p-5 sm:p-8 shadow-2xl"
     >
       <div v-if="resultData" class="space-y-5">
         <div class="flex items-start justify-between gap-4">

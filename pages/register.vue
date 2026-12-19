@@ -33,7 +33,7 @@ async function handleRegister() {
         password: password.value
       }
     })
-    await navigateTo(`/dashboard/events/${res.starterEventId}`)
+    await navigateTo('/dashboard?welcome=1')
   } catch (err: any) {
     errorMsg.value = err?.data?.statusMessage || err?.statusMessage || 'Gagal mendaftar. Periksa kembali isian Anda.'
   } finally {

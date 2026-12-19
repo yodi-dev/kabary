@@ -34,6 +34,7 @@ export default defineEventHandler(async (event) => {
     status?: string
     welcome_note?: string | null
     graduation_note?: string | null
+    wa_template?: string | null
     skl_number_format?: string | null
     skl_issue_place_date?: string | null
     skl_intro_text?: string | null
@@ -90,6 +91,11 @@ export default defineEventHandler(async (event) => {
   const docNumberFormat =
     body?.doc_number_format?.trim() || body?.skl_number_format?.trim() || null
 
+  const waTemplate =
+    typeof body?.wa_template === 'string'
+      ? body.wa_template.trim().slice(0, 2000) || null
+      : undefined
+
   if (existing.status === 'ARCHIVED' && status !== 'ARCHIVED' && school.plan !== 'PRO') {
     const config = useRuntimeConfig(event)
     const freeActiveEventLimit = Number(config.public.freeActiveEventLimit || 1)
@@ -106,12 +112,15 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const currentWaTemplate =
+    waTemplate !== undefined ? waTemplate : ((existing as any).wa_template ?? null)
+
   await db
     .prepare(
       `UPDATE events SET
         title = ?, slug = ?, event_type = ?, academic_year = ?,
         announcement_at = ?, timezone = ?, theme_color = ?, status = ?,
-        welcome_note = ?, graduation_note = ?, skl_number_format = ?,
+        welcome_note = ?, graduation_note = ?, wa_template = ?, skl_number_format = ?,
         skl_issue_place_date = ?, skl_intro_text = ?,
         primary_key_label = ?, secondary_key_mode = ?, secondary_key_label = ?,
         doc_template = ?, doc_number_format = ?
@@ -128,6 +137,7 @@ export default defineEventHandler(async (event) => {
       status,
       body?.welcome_note?.trim() || null,
       body?.graduation_note?.trim() || null,
+      currentWaTemplate,
       docNumberFormat,
       body?.skl_issue_place_date?.trim() || null,
       body?.skl_intro_text?.trim() || null,

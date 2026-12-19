@@ -219,6 +219,7 @@ async function ensureV2Columns(db: DbAdapter) {
     { table: 'events', column: 'secondary_key_label', ddl: 'ALTER TABLE events ADD COLUMN secondary_key_label TEXT' },
     { table: 'events', column: 'doc_template', ddl: "ALTER TABLE events ADD COLUMN doc_template TEXT NOT NULL DEFAULT 'SKL'" },
     { table: 'events', column: 'doc_number_format', ddl: 'ALTER TABLE events ADD COLUMN doc_number_format TEXT' },
+    { table: 'events', column: 'wa_template', ddl: 'ALTER TABLE events ADD COLUMN wa_template TEXT' },
     { table: 'events', column: 'prestige_config_json', ddl: 'ALTER TABLE events ADD COLUMN prestige_config_json TEXT' },
 
     { table: 'students', column: 'access_code', ddl: 'ALTER TABLE students ADD COLUMN access_code TEXT' },

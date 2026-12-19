@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { Copy, Check, Save } from 'lucide-vue-next'
+import { Copy, Check, Save, RotateCcw, MessageCircle } from 'lucide-vue-next'
 import { PORTAL_THEMES, normalizeThemeKey } from '~/utils/themes'
-import { EVENT_PRESETS, getEventPreset, type SecondaryKeyMode } from '~/utils/eventPresets'
+import {
+  EVENT_PRESETS,
+  DEFAULT_WA_TEMPLATE,
+  getEventPreset,
+  renderWaBroadcastTemplate,
+  type SecondaryKeyMode
+} from '~/utils/eventPresets'
 import { formatIndonesianAnnouncementTime } from '~/utils/timezone'
 
 const props = defineProps<{
@@ -73,6 +79,60 @@ const publicUrl = computed(() => {
   return `${base}/s/${props.evt?.slug || ''}`
 })
 
+const WA_VARIABLE_CHIPS = [
+  '{NAMA_SEKOLAH}',
+  '{JUDUL_EVENT}',
+  '{TAHUN_AJARAN}',
+  '{JADWAL}',
+  '{LINK_PORTAL}',
+  '{KUNCI_CEK}'
+]
+
+const waTemplateInput = computed({
+  get: () => (props.portalForm.wa_template && String(props.portalForm.wa_template).trim()
+    ? String(props.portalForm.wa_template)
+    : DEFAULT_WA_TEMPLATE),
+  set: (val: string) => {
+    props.portalForm.wa_template = val
+  }
+})
+
+function insertWaVariable(token: string) {
+  const current = waTemplateInput.value
+  const sep = current.endsWith(' ') || current.endsWith('\n') || !current ? '' : ' '
+  props.portalForm.wa_template = `${current}${sep}${token}`
+}
+
+function resetWaTemplate() {
+  props.portalForm.wa_template = DEFAULT_WA_TEMPLATE
+  emit('notify', 'Template pesan WA dikembalikan ke format bawaan. Klik Simpan Template untuk menerapkan.')
+}
+
+const savingWa = ref(false)
+async function saveWaTemplateOnly() {
+  savingWa.value = true
+  try {
+    await $fetch(`/api/dashboard/events/${props.eventId}`, {
+      method: 'PUT',
+      body: {
+        ...props.portalForm,
+        wa_template: props.portalForm.wa_template || null,
+        doc_template: props.sklForm.doc_template,
+        doc_number_format: props.sklForm.doc_number_format,
+        skl_number_format: props.sklForm.doc_number_format,
+        skl_issue_place_date: props.sklForm.skl_issue_place_date,
+        skl_intro_text: props.sklForm.skl_intro_text
+      }
+    })
+    emit('notify', 'Template pesan WhatsApp berhasil disimpan.')
+    emit('refresh')
+  } catch (err: any) {
+    emit('notify', err?.data?.statusMessage || 'Gagal menyimpan template pesan WA.', 'error')
+  } finally {
+    savingWa.value = false
+  }
+}
+
 const waBroadcastText = computed(() => {
   if (!props.evt || !props.school) return ''
   const schedule = formatIndonesianAnnouncementTime(props.evt.announcement_at, props.evt.timezone)
@@ -80,8 +140,17 @@ const waBroadcastText = computed(() => {
     props.secondaryKeyMode === 'NONE'
       ? `Siapkan ${props.primaryKeyLabel} peserta.`
       : `Siapkan ${props.primaryKeyLabel} dan ${props.secondaryKeyLabel} peserta.`
-  return `Yth. Bapak/Ibu Orang Tua/Wali Murid ${props.school.name},\n\n${props.evt.title} Tahun Ajaran ${props.evt.academic_year} dapat diakses secara online mulai:\nJadwal: ${schedule}\n\nSilakan buka tautan resmi berikut:\n${publicUrl.value}\n\n${keyInstruction} Terima kasih.`
+  return renderWaBroadcastTemplate(props.portalForm.wa_template, {
+    schoolName: props.school.name || '',
+    eventTitle: props.portalForm.title || props.evt.title || '',
+    academicYear: props.portalForm.academic_year || props.evt.academic_year || '',
+    schedule,
+    portalUrl: publicUrl.value,
+    keyInstruction
+  })
 })
+
+const waShareLink = computed(() => `https://wa.me/?text=${encodeURIComponent(waBroadcastText.value)}`)
 </script>
 
 <template>
@@ -299,18 +368,72 @@ const waBroadcastText = computed(() => {
         </button>
       </div>
 
-      <div class="rounded-xl border border-hairline bg-canvas p-3">
-        <p class="text-[11px] font-semibold text-ink-muted">Template Broadcast WhatsApp:</p>
-        <pre class="mt-1.5 whitespace-pre-wrap font-sans text-xs text-ink">{{ waBroadcastText }}</pre>
-        <button
-          type="button"
-          class="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-status-positive px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-          @click="copyText(waBroadcastText, 'wa')"
-        >
-          <Check v-if="copiedType === 'wa'" class="h-3.5 w-3.5" />
-          <Copy v-else class="h-3.5 w-3.5" />
-          <span>{{ copiedType === 'wa' ? 'Tersalin!' : 'Salin Pesan WA' }}</span>
-        </button>
+      <div class="rounded-xl border border-hairline bg-canvas p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] font-bold uppercase tracking-wide text-ink-muted">Template Pesan WhatsApp (Custom)</p>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-[11px] font-semibold text-secondary hover:text-primary"
+            @click="resetWaTemplate"
+          >
+            <RotateCcw class="h-3 w-3" />
+            <span>Reset Default</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button
+            v-for="chip in WA_VARIABLE_CHIPS"
+            :key="chip"
+            type="button"
+            class="rounded-md border border-hairline bg-surface px-2 py-1 font-mono text-[10px] font-semibold text-ink hover:border-primary hover:bg-primary-soft hover:text-primary transition"
+            @click="insertWaVariable(chip)"
+          >
+            + {{ chip }}
+          </button>
+        </div>
+
+        <textarea
+          v-model="waTemplateInput"
+          rows="5"
+          aria-label="Template pesan WhatsApp"
+          class="block w-full rounded-xl border border-hairline bg-surface p-2.5 text-xs leading-relaxed text-ink focus:border-primary focus:outline-none"
+        />
+
+        <div class="rounded-lg border border-hairline bg-surface p-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted mb-1">Pratinjau Pesan</p>
+          <pre class="whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink">{{ waBroadcastText }}</pre>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            :disabled="savingWa"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-primary-soft disabled:opacity-60"
+            @click="saveWaTemplateOnly"
+          >
+            <Save class="h-3.5 w-3.5" />
+            <span>{{ savingWa ? 'Menyimpan...' : 'Simpan Template' }}</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-status-positive px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            @click="copyText(waBroadcastText, 'wa')"
+          >
+            <Check v-if="copiedType === 'wa'" class="h-3.5 w-3.5" />
+            <Copy v-else class="h-3.5 w-3.5" />
+            <span>{{ copiedType === 'wa' ? 'Tersalin!' : 'Salin Pesan WA' }}</span>
+          </button>
+          <a
+            :href="waShareLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-status-positive-border bg-status-positive-bg px-3 py-1.5 text-xs font-semibold text-status-positive hover:opacity-90"
+          >
+            <MessageCircle class="h-3.5 w-3.5" />
+            <span>Kirim WA</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>

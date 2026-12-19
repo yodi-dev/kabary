@@ -31,6 +31,7 @@ const emit = defineEmits<{
   notify: [msg: string, type?: 'success' | 'error']
   refresh: []
   openProTab: []
+  openPortalTab: []
 }>()
 
 function getStatusBadgeClass(status: string) {
@@ -72,12 +73,31 @@ async function downloadExcelTemplate() {
   const XLSX = await import('xlsx')
   const pkLabel = props.primaryKeyLabel
   const preset = getEventPreset(props.evt?.event_type)
+
+  const headers: string[] = [pkLabel, 'Nama Lengkap']
+  if (props.secondaryKeyMode === 'BIRTH_DATE') {
+    headers.push('Tanggal Lahir')
+  } else if (props.secondaryKeyMode === 'ACCESS_CODE') {
+    headers.push('PIN')
+  }
+  headers.push(
+    'Tempat Lahir',
+    'Kelas',
+    'No Peserta',
+    'Status',
+    'Nomor Surat',
+    'Nilai: Pendidikan Agama',
+    'Nilai: Bahasa Indonesia',
+    'Nilai: Matematika',
+    'Catatan'
+  )
+
   const sampleRow1: Record<string, unknown> = {
-    [pkLabel]: "'0134567890",
+    [pkLabel]: '0134567890',
     'Nama Lengkap': 'Bima Arya Pratama'
   }
   const sampleRow2: Record<string, unknown> = {
-    [pkLabel]: "'0131122334",
+    [pkLabel]: '0131122334',
     'Nama Lengkap': 'Rafi Ahmad Fauzan'
   }
 
@@ -113,9 +133,82 @@ async function downloadExcelTemplate() {
     Catatan: 'Harap melengkapi berkas administrasi'
   })
 
-  const ws = XLSX.utils.json_to_sheet([sampleRow1, sampleRow2])
+  const ws = XLSX.utils.json_to_sheet([sampleRow1, sampleRow2], { header: headers })
+
+  // Set explicit text type ('@') for primary key and PIN cells to preserve leading zeros without literal apostrophe
+  const textColIndexes: number[] = [0]
+  if (props.secondaryKeyMode === 'ACCESS_CODE') {
+    const pinIdx = headers.indexOf('PIN')
+    if (pinIdx >= 0) textColIndexes.push(pinIdx)
+  }
+  const noPesertaIdx = headers.indexOf('No Peserta')
+  if (noPesertaIdx >= 0) textColIndexes.push(noPesertaIdx)
+
+  for (const colIdx of textColIndexes) {
+    for (let r = 1; r <= 2; r++) {
+      const addr = XLSX.utils.encode_cell({ r, c: colIdx })
+      if (ws[addr]) {
+        ws[addr].t = 's'
+        ws[addr].v = String(ws[addr].v ?? '')
+        ws[addr].z = '@'
+      }
+    }
+  }
+
+  const colWidths = headers.map((h) => {
+    if (h === 'Nama Lengkap') return { wch: 26 }
+    if (h === 'Catatan') return { wch: 36 }
+    if (h.startsWith('Nilai:')) return { wch: 22 }
+    if (h === 'Nomor Surat') return { wch: 24 }
+    if (h === pkLabel || h === 'Tanggal Lahir') return { wch: 18 }
+    return { wch: 15 }
+  })
+  ws['!cols'] = colWidths
+
+  // Sheet 2: Panduan Pengisian
+  const guideRows = [
+    { Kolom: pkLabel, Wajib: 'YA', Format: 'Teks (angka 0 di depan dijaga otomatis)', Contoh: '0134567890' },
+    { Kolom: 'Nama Lengkap', Wajib: 'YA', Format: 'Teks lengkap peserta', Contoh: 'Bima Arya Pratama' },
+    ...(props.secondaryKeyMode === 'BIRTH_DATE'
+      ? [{ Kolom: 'Tanggal Lahir', Wajib: 'YA', Format: 'YYYY-MM-DD atau DD/MM/YYYY', Contoh: '2014-05-12' }]
+      : props.secondaryKeyMode === 'ACCESS_CODE'
+        ? [{ Kolom: 'PIN', Wajib: 'YA', Format: 'Teks / angka (case-insensitive)', Contoh: '482910' }]
+        : []),
+    { Kolom: 'Tempat Lahir', Wajib: 'Opsional', Format: 'Teks nama kota/kabupaten', Contoh: 'Sleman' },
+    { Kolom: 'Kelas', Wajib: 'Opsional', Format: 'Teks rombel / kelas', Contoh: 'VI-A' },
+    { Kolom: 'No Peserta', Wajib: 'Opsional', Format: 'Teks nomor ujian / peserta', Contoh: '01-001-001' },
+    {
+      Kolom: 'Status',
+      Wajib: 'Disarankan',
+      Format: 'LULUS | DITERIMA | LOLOS | TERDAFTAR | DITUNDA | CADANGAN | TIDAK LULUS | BELUM DITERIMA',
+      Contoh: preset.defaultPositiveStatus
+    },
+    {
+      Kolom: 'Nomor Surat',
+      Wajib: 'Opsional',
+      Format: 'Menggantikan format nomor surat event khusus untuk baris ini',
+      Contoh: '421.2/099/KHUSUS/2026'
+    },
+    {
+      Kolom: 'Nilai: <Nama Mapel>',
+      Wajib: 'Opsional',
+      Format: 'Boleh tambah kolom sebanyak yang dibutuhkan dengan awalan "Nilai: "',
+      Contoh: '89'
+    },
+    {
+      Kolom: 'Info: <Nama Atribut>',
+      Wajib: 'Opsional',
+      Format: 'Menampilkan atribut tambahan di portal & dokumen (mis. Info: Jalur Masuk)',
+      Contoh: 'Zonasi'
+    },
+    { Kolom: 'Catatan', Wajib: 'Opsional', Format: 'Catatan khusus untuk peserta terkait', Contoh: 'Peringkat 1 Paralel' }
+  ]
+  const wsGuide = XLSX.utils.json_to_sheet(guideRows)
+  wsGuide['!cols'] = [{ wch: 24 }, { wch: 12 }, { wch: 62 }, { wch: 24 }]
+
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, 'Data Peserta')
+  XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan Pengisian')
   XLSX.writeFile(wb, `Template-Kabary-${props.evt?.slug || 'portal'}.xlsx`)
 }
 
@@ -311,7 +404,7 @@ async function confirmPurgeStudents() {
     const res = await $fetch<{ deletedCount: number }>(
       `/api/dashboard/events/${props.eventId}/students/purge`,
       {
-        method: 'DELETE',
+        method: 'POST',
         body: { confirmSlug: purgeConfirmSlug.value.trim() }
       }
     )
@@ -329,6 +422,24 @@ async function confirmPurgeStudents() {
 
 <template>
   <div class="space-y-6">
+    <!-- Active Verification Key Info Banner -->
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-primary-soft/60 px-4 py-3 text-xs">
+      <p class="text-ink">
+        <strong>Kunci Cek Aktif:</strong>
+        <span class="font-mono font-semibold text-primary">
+          {{ primaryKeyLabel }}<template v-if="secondaryKeyMode !== 'NONE'"> + {{ secondaryKeyLabel }}</template>
+        </span>
+        <span class="text-ink-muted"> — pastikan template Excel diunduh setelah kunci cek sesuai.</span>
+      </p>
+      <button
+        type="button"
+        class="shrink-0 font-semibold text-primary hover:underline"
+        @click="emit('openPortalTab')"
+      >
+        Ubah Kunci Cek &rarr;
+      </button>
+    </div>
+
     <!-- Import Action Box -->
     <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -477,8 +588,58 @@ async function confirmPurgeStudents() {
         Belum ada data peserta yang sesuai. Silakan unduh template Excel atau tambah peserta secara manual.
       </div>
 
-      <div v-else tabindex="0" role="region" aria-labelledby="student-table-heading" class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+      <!-- Mobile Compact Student Cards -->
+      <div v-else class="space-y-3">
+        <div class="space-y-2.5 md:hidden">
+          <div
+            v-for="stu in filteredStudents"
+            :key="`m-${stu.id}`"
+            class="rounded-xl border border-hairline bg-canvas/60 p-3.5 space-y-2.5"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-ink truncate">{{ stu.name }}</p>
+                <p class="font-mono text-[11px] text-ink-muted">
+                  {{ primaryKeyLabel }}: {{ stu.nisn }}<template v-if="stu.class_name"> · {{ stu.class_name }}</template>
+                </p>
+              </div>
+              <span :class="getStatusBadgeClass(stu.status)" class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                {{ stu.status }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 text-[11px]">
+              <span v-if="stu.checked_count > 0" class="font-semibold text-status-positive tabular-nums">
+                {{ stu.checked_count }}x dibuka
+              </span>
+              <span v-else class="text-ink-muted">Belum dibuka</span>
+
+              <div class="flex items-center gap-1.5">
+                <NuxtLink
+                  :to="`/doc/${stu.verify_token}?preview=${evt.preview_token}`"
+                  target="_blank"
+                  class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-hairline bg-surface px-2.5 py-1 font-semibold text-ink hover:bg-primary-soft"
+                >
+                  <FileCheck2 class="h-3.5 w-3.5" />
+                  <span>Dokumen</span>
+                </NuxtLink>
+                <button
+                  v-if="evt.is_demo !== 1"
+                  type="button"
+                  class="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-status-negative-border bg-status-negative-bg text-status-negative"
+                  :aria-label="`Hapus ${stu.name}`"
+                  @click="promptDeleteStudent(stu.id, stu.name)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div tabindex="0" role="region" aria-labelledby="student-table-heading" class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left text-xs">
           <thead class="border-b border-hairline text-ink-muted">
             <tr>
               <th class="py-2.5 pr-3">{{ primaryKeyLabel }}</th>
@@ -531,6 +692,7 @@ async function confirmPurgeStudents() {
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
 
@@ -539,7 +701,7 @@ async function confirmPurgeStudents() {
       ref="addDialogRef"
       closedby="any"
       aria-labelledby="add-student-title"
-      class="w-full max-w-lg rounded-2xl border border-hairline bg-surface p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-center justify-between mb-4">
         <h1 id="add-student-title" class="font-serif text-xl font-medium text-ink">Tambah / Ubah Data Peserta</h1>
@@ -554,7 +716,7 @@ async function confirmPurgeStudents() {
       </div>
 
       <form class="space-y-3.5" @submit.prevent="submitManualStudent">
-        <div :class="secondaryKeyMode === 'NONE' ? '' : 'grid grid-cols-2 gap-3'">
+        <div :class="secondaryKeyMode === 'NONE' ? '' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'">
           <div>
             <label for="m-nisn" class="block text-xs font-semibold text-ink">{{ primaryKeyLabel }}</label>
             <input
@@ -601,7 +763,7 @@ async function confirmPurgeStudents() {
           />
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label for="m-class" class="block text-xs font-semibold text-ink">Kelas / Kelompok</label>
             <input
@@ -642,7 +804,7 @@ async function confirmPurgeStudents() {
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label for="m-docnum" class="block text-xs font-semibold text-ink">Nomor Surat Khusus (Opsional)</label>
             <input
@@ -689,7 +851,7 @@ async function confirmPurgeStudents() {
       ref="deleteDialogRef"
       closedby="any"
       aria-labelledby="delete-student-title"
-      class="w-full max-w-sm rounded-2xl border border-hairline bg-surface p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <h1 id="delete-student-title" class="font-serif text-lg font-medium text-ink">Hapus Data Peserta?</h1>
       <p class="mt-2 text-sm text-ink-muted">
@@ -719,7 +881,7 @@ async function confirmPurgeStudents() {
       ref="purgeDialogRef"
       closedby="any"
       aria-labelledby="purge-students-title"
-      class="w-full max-w-md rounded-2xl border border-hairline bg-surface p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-start gap-3">
         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-status-negative-bg text-status-negative">

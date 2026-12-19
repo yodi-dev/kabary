@@ -10,7 +10,8 @@ import {
   Sparkles,
   Settings,
   KeyRound,
-  Award
+  Award,
+  X
 } from 'lucide-vue-next'
 import { formatIndonesianAnnouncementTime, type IndonesiaTimezone } from '~/utils/timezone'
 
@@ -18,6 +19,9 @@ useSeoMeta({
   title: 'Dashboard Operator Sekolah | Kabary by Awanbeo',
   robots: 'noindex, nofollow'
 })
+
+const route = useRoute()
+const showWelcomeBanner = ref(route.query.welcome === '1')
 
 const { data: meData, refresh: refreshMe } = await useFetch('/api/auth/me')
 if (!meData.value?.school) {
@@ -155,6 +159,28 @@ async function handleLogout() {
     </header>
 
     <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <!-- Welcome Banner after registration -->
+      <div
+        v-if="showWelcomeBanner"
+        role="status"
+        class="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-status-positive-border bg-status-positive-bg p-4 sm:p-5 text-ink"
+      >
+        <div>
+          <p class="text-sm font-bold text-status-positive">Selamat datang di Kabary by Awanbeo!</p>
+          <p class="mt-1 text-xs leading-relaxed text-ink-muted">
+            Akun sekolah dan 1 portal pengumuman awal (Paket Starter) sudah siap digunakan. Klik <strong>Kelola Portal &amp; Peserta</strong> di bawah untuk mengatur jadwal rilis, kunci cek, dan mengunggah data Excel.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Tutup pesan selamat datang"
+          class="rounded-lg p-1 text-ink-muted hover:bg-surface hover:text-ink"
+          @click="showWelcomeBanner = false"
+        >
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
       <!-- Account License Status Bar -->
       <div class="mb-6 flex flex-col gap-4 rounded-2xl border border-hairline bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-start gap-3">
@@ -349,7 +375,7 @@ async function handleLogout() {
       ref="createDialogRef"
       closedby="any"
       aria-labelledby="create-event-title"
-      class="w-full max-w-lg rounded-2xl border border-hairline bg-surface p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-center justify-between">
         <h1 id="create-event-title" class="font-serif text-xl font-medium text-ink">
@@ -388,7 +414,7 @@ async function handleLogout() {
           />
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label for="evt-type" class="block text-sm font-semibold text-ink">Jenis</label>
             <select
@@ -415,7 +441,7 @@ async function handleLogout() {
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div class="col-span-2">
             <label for="evt-date" class="block text-sm font-semibold text-ink">Jadwal Rilis</label>
             <input
@@ -464,7 +490,7 @@ async function handleLogout() {
       ref="redeemDialogRef"
       closedby="any"
       aria-labelledby="redeem-license-title"
-      class="w-full max-w-md rounded-2xl border border-hairline bg-surface p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-center justify-between">
         <h1 id="redeem-license-title" class="font-serif text-xl font-medium text-ink">

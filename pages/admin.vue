@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, Copy, Check, RefreshCw, ShieldCheck, Link2 } from 'lucide-vue-next'
+import { KeyRound, Copy, Check, RefreshCw, ShieldCheck, Link2, Eye, EyeOff, Lock, ArrowLeft } from 'lucide-vue-next'
 
 useSeoMeta({
   title: 'Admin Lisensi & Pemulihan | Kabary by Awanbeo',
@@ -7,6 +7,7 @@ useSeoMeta({
 })
 
 const adminSecret = ref('')
+const showSecret = ref(false)
 const authenticated = ref(false)
 const loading = ref(false)
 const errorMsg = ref('')
@@ -53,11 +54,23 @@ async function fetchOverview() {
     licenses.value = res.licenses || []
     authenticated.value = true
   } catch (err: any) {
-    errorMsg.value = err?.data?.statusMessage || 'Secret admin tidak valid.'
+    errorMsg.value = 'Kunci akses tidak sesuai. Periksa kembali dan coba lagi.'
     authenticated.value = false
   } finally {
     loading.value = false
   }
+}
+
+function lockAdminPanel() {
+  authenticated.value = false
+  adminSecret.value = ''
+  showSecret.value = false
+  errorMsg.value = ''
+  schools.value = []
+  events.value = []
+  licenses.value = []
+  generatedCodes.value = []
+  resetLinkResult.value = null
 }
 
 async function generateLicense() {
@@ -113,54 +126,105 @@ async function copyText(val: string) {
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas px-4 py-10 text-ink">
+  <!-- Centered Admin Gate (when unauthenticated) -->
+  <div v-if="!authenticated" class="min-h-screen bg-canvas kb-paper-grid flex flex-col items-center justify-center px-4 py-10 text-ink">
+    <div class="w-full max-w-md kb-enter">
+      <NuxtLink to="/" class="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-primary">
+        <ArrowLeft class="h-4 w-4" />
+        <span>Kembali ke Beranda</span>
+      </NuxtLink>
+
+      <div class="rounded-3xl border border-hairline bg-surface p-7 sm:p-8 shadow-sm">
+        <div class="mb-5 flex items-center gap-3">
+          <BrandMark :size="38" />
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-secondary">Akses Internal Awanbeo</p>
+            <h1 class="font-serif text-2xl font-medium text-ink">Panel Admin Kabary</h1>
+          </div>
+        </div>
+        <p class="text-sm leading-relaxed text-ink-muted">
+          Area khusus pengelola untuk menerbitkan kode lisensi Pro Sekolah dan tautan pemulihan kata sandi operator.
+        </p>
+
+        <div
+          v-if="errorMsg"
+          role="alert"
+          aria-live="polite"
+          class="mt-4 rounded-xl border border-status-negative-border bg-status-negative-bg px-4 py-3 text-sm text-status-negative"
+        >
+          {{ errorMsg }}
+        </div>
+
+        <form class="mt-6 space-y-4" @submit.prevent="fetchOverview">
+          <div>
+            <label for="admin-secret" class="block text-sm font-semibold text-ink">Kunci Akses Admin</label>
+            <div class="relative mt-1.5">
+              <input
+                id="admin-secret"
+                v-model="adminSecret"
+                :type="showSecret ? 'text' : 'password'"
+                required
+                autocomplete="current-password"
+                placeholder="Masukkan kunci akses administrator"
+                class="block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2 pr-12 text-base text-ink focus:border-primary focus:outline-none"
+                @input="errorMsg = ''"
+              />
+              <button
+                type="button"
+                :aria-pressed="showSecret"
+                :aria-label="showSecret ? 'Sembunyikan kunci akses' : 'Tampilkan kunci akses'"
+                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-ink-muted hover:bg-canvas"
+                @click="showSecret = !showSecret"
+              >
+                <EyeOff v-if="showSecret" class="h-5 w-5" />
+                <Eye v-else class="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+          <button
+            type="submit"
+            :disabled="loading"
+            class="kb-btn w-full min-h-[48px] rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+          >
+            {{ loading ? 'Memeriksa Akses...' : 'Masuk ke Panel Admin' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated Admin Dashboard -->
+  <div v-else class="min-h-screen bg-canvas px-4 py-8 text-ink">
     <div class="mx-auto max-w-6xl">
       <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div class="flex items-center gap-3">
           <BrandMark :size="36" />
           <div>
-            <h1 class="font-serif text-2xl font-medium text-ink">Admin Lisensi &amp; Pemulihan Kabary</h1>
+            <h1 class="font-serif text-2xl font-medium text-ink">Panel Lisensi &amp; Pemulihan Kabary</h1>
             <p class="text-sm text-ink-muted">
-              Terbitkan kode aktivasi Pro Sekolah / Add-on serta tautan reset sandi sekali pakai (30 menit).
+              Kelola kode aktivasi Pro Sekolah, Add-on, serta tautan reset kata sandi sekali pakai (30 menit).
             </p>
           </div>
         </div>
-        <NuxtLink to="/" class="text-sm font-semibold text-primary hover:underline">Kembali ke Beranda</NuxtLink>
-      </div>
-
-      <!-- Secret Gate -->
-      <div v-if="!authenticated" class="mx-auto max-w-md rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
-        <div
-          v-if="errorMsg"
-          role="alert"
-          class="mb-4 rounded-xl border border-status-negative-border bg-status-negative-bg p-3 text-xs text-status-negative"
-        >
-          {{ errorMsg }}
-        </div>
-        <form class="space-y-4" @submit.prevent="fetchOverview">
-          <div>
-            <label for="admin-secret" class="block text-sm font-semibold text-ink">Admin Secret</label>
-            <input
-              id="admin-secret"
-              v-model="adminSecret"
-              type="password"
-              required
-              placeholder="Masukkan NUXT_ADMIN_SECRET"
-              class="mt-1.5 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2 text-base text-ink focus:border-primary focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            :disabled="loading"
-            class="w-full min-h-[48px] rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
+        <div class="flex items-center gap-2.5">
+          <NuxtLink
+            to="/"
+            class="inline-flex min-h-[40px] items-center rounded-xl border border-hairline bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-primary-soft"
           >
-            {{ loading ? 'Memeriksa...' : 'Buka Panel Admin' }}
+            Beranda
+          </NuxtLink>
+          <button
+            type="button"
+            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-hairline bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-status-negative-bg hover:text-status-negative hover:border-status-negative-border transition"
+            @click="lockAdminPanel"
+          >
+            <Lock class="h-3.5 w-3.5" />
+            <span>Kunci Panel</span>
           </button>
-        </form>
+        </div>
       </div>
 
-      <!-- Authenticated Panel -->
-      <div v-else class="space-y-8">
+      <div class="space-y-8">
         <div
           v-if="errorMsg"
           role="alert"
@@ -178,7 +242,7 @@ async function copyText(val: string) {
 
           <form class="mt-4 grid gap-3 sm:grid-cols-6" @submit.prevent="generateLicense">
             <div class="sm:col-span-2">
-              <label for="lic-scope" class="block text-xs font-semibold text-ink">Scope Lisensi</label>
+              <label for="lic-scope" class="block text-xs font-semibold text-ink">Jenis Lisensi</label>
               <select
                 id="lic-scope"
                 v-model="scope"
@@ -216,7 +280,7 @@ async function copyText(val: string) {
                 :disabled="loading"
                 class="w-full min-h-[48px] rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60 transition"
               >
-                Generate Kode
+                Terbitkan Kode Lisensi
               </button>
             </div>
           </form>
@@ -280,7 +344,7 @@ async function copyText(val: string) {
               @click="fetchOverview"
             >
               <RefreshCw class="h-3.5 w-3.5" />
-              Refresh
+              Muat Ulang Data
             </button>
           </div>
           <div tabindex="0" role="region" aria-label="Tabel akun sekolah terdaftar" class="overflow-x-auto">
@@ -347,7 +411,7 @@ async function copyText(val: string) {
               <thead class="border-b border-hairline text-ink-muted">
                 <tr>
                   <th class="py-2 pr-4">Kode</th>
-                  <th class="py-2 pr-4">Scope</th>
+                  <th class="py-2 pr-4">Jenis Lisensi</th>
                   <th class="py-2 pr-4">Catatan</th>
                   <th class="py-2 pr-4">Status</th>
                   <th class="py-2">Sekolah / Event Teraktivasi</th>

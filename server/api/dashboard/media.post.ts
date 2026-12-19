@@ -19,10 +19,10 @@ export default defineEventHandler(async (event) => {
   if (!ALLOWED_MIMES.has(mimeType)) {
     throw createError({ statusCode: 400, statusMessage: 'Format gambar harus PNG, JPG, atau WebP.' })
   }
-  if (!rawB64 || rawB64.length > 250_000) {
+  if (!rawB64 || rawB64.length > 700_000) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Ukuran gambar terlalu besar (maksimal ~180 KB setelah kompresi).'
+      statusMessage: 'Ukuran gambar terlalu besar (maksimal 512 KB setelah kompresi).'
     })
   }
 

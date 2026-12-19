@@ -76,20 +76,20 @@ useSeoMeta({
     <!-- Official A4 Sheet -->
     <article
       v-else-if="doc"
-      class="mx-auto max-w-[210mm] rounded-sm border border-hairline bg-white p-8 sm:p-12 text-black shadow-xl print:max-w-none print:border-0 print:shadow-none print:p-0"
+      class="mx-auto max-w-[210mm] rounded-sm border border-hairline bg-white p-5 sm:p-12 text-black shadow-xl print:max-w-none print:border-0 print:shadow-none print:p-0"
       style="font-family: 'Times New Roman', Times, serif;"
     >
       <!-- Kop Surat -->
-      <header class="flex items-center gap-4 border-b-[3px] border-double border-black pb-3">
+      <header class="flex items-center gap-3 sm:gap-4 border-b-[3px] border-double border-black pb-3">
         <img
           :src="doc.school.logoUrl || '/images/tut-wuri.png'"
           :alt="doc.school.name"
-          class="h-18 w-18 sm:h-20 sm:w-20 object-contain shrink-0"
+          class="h-14 w-14 sm:h-20 sm:w-20 object-contain shrink-0"
         />
         <div class="flex-1 text-center leading-tight">
-          <p class="text-xs sm:text-sm font-bold uppercase tracking-wide">{{ doc.school.kopHeader1 }}</p>
-          <p class="text-xs sm:text-sm font-bold uppercase tracking-wide">{{ doc.school.kopHeader2 }}</p>
-          <h1 class="mt-0.5 text-lg sm:text-xl font-extrabold uppercase tracking-wide">{{ doc.school.name }}</h1>
+          <p class="text-[11px] sm:text-sm font-bold uppercase tracking-wide">{{ doc.school.kopHeader1 }}</p>
+          <p class="text-[11px] sm:text-sm font-bold uppercase tracking-wide">{{ doc.school.kopHeader2 }}</p>
+          <h1 class="mt-0.5 text-sm sm:text-xl font-extrabold uppercase tracking-wide">{{ doc.school.name }}</h1>
           <p v-if="doc.school.address" class="mt-0.5 text-xs">{{ doc.school.address }}</p>
           <p v-if="doc.school.npsn" class="text-[11px]">NPSN: {{ doc.school.npsn }}</p>
         </div>
@@ -109,10 +109,10 @@ useSeoMeta({
       </p>
 
       <!-- Biodata -->
-      <table class="mt-3.5 w-full text-sm">
+      <table class="mt-3.5 w-full text-xs sm:text-sm print:text-sm">
         <tbody>
           <tr>
-            <td class="w-44 py-0.5">Nama Lengkap</td>
+            <td class="w-32 sm:w-44 py-0.5 print:w-44">Nama Lengkap</td>
             <td class="w-4 py-0.5">:</td>
             <td class="py-0.5 font-bold uppercase">{{ doc.student.name }}</td>
           </tr>
@@ -187,7 +187,7 @@ useSeoMeta({
       </p>
 
       <!-- Dual Validation Footer (QR + Principal Signature) -->
-      <div class="mt-6 flex items-end justify-between gap-6 break-inside-avoid">
+      <div class="mt-6 flex flex-col items-start gap-6 sm:flex-row sm:items-end sm:justify-between print:flex-row print:items-end print:justify-between break-inside-avoid">
         <!-- QR Verification -->
         <div class="flex items-center gap-3">
           <div class="shrink-0 border border-stone-300 p-1 bg-white" v-html="doc.qrSvg" />
@@ -198,7 +198,7 @@ useSeoMeta({
         </div>
 
         <!-- Principal Signature -->
-        <div class="w-60 text-sm leading-snug shrink-0">
+        <div class="w-full sm:w-60 print:w-60 text-sm leading-snug shrink-0">
           <p>{{ doc.event.sklIssuePlaceDate }}</p>
           <p>Kepala Sekolah / Pimpinan,</p>
           <div class="my-1.5 flex h-14 items-center">

@@ -11,10 +11,17 @@ export default defineEventHandler(async (event) => {
   if (r2Bucket) {
     const obj = await r2Bucket.get(key)
     if (obj) {
-      setHeader(event, 'Content-Type', obj.httpMetadata?.contentType || 'image/webp')
-      setHeader(event, 'X-Content-Type-Options', 'nosniff')
-      setHeader(event, 'Cache-Control', 'public, max-age=31536000, immutable')
-      return await obj.arrayBuffer()
+      const contentType = obj.httpMetadata?.contentType || 'image/webp'
+      const headers = {
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'public, max-age=31536000, immutable'
+      }
+      if (obj.body) {
+        return new Response(obj.body, { headers })
+      }
+      const bytes = new Uint8Array(await obj.arrayBuffer())
+      return new Response(bytes, { headers })
     }
   }
 

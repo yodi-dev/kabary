@@ -6,7 +6,7 @@ import {
   sanitizeExcelCell,
   slugifySchoolText
 } from '../utils/studentImport'
-import { resolveDocumentNumber } from '../utils/eventPresets'
+import { resolveDocumentNumber, renderWaBroadcastTemplate } from '../utils/eventPresets'
 import { getPortalTheme, PORTAL_THEMES } from '../utils/themes'
 import { localDateTimeToUtcIso, utcIsoToLocalDateTimeInput } from '../utils/timezone'
 import {
@@ -671,5 +671,44 @@ describe('Database & Business Rules (In-Memory SQLite)', () => {
     expect(updatedRow?.name).toBe('Siswa Dua Revisi')
     expect(updatedRow?.status).toBe('LULUS')
     expect(updatedRow?.verify_token).toBe('tok_b2')
+  })
+
+  it('renders custom WA broadcast template variables and persists wa_template column', async () => {
+    const rendered = renderWaBroadcastTemplate(
+      'Assalamualaikum {NAMA_SEKOLAH}: {JUDUL_EVENT} ({TAHUN_AJARAN}) buka {JADWAL}. Cek: {LINK_PORTAL}. {KUNCI_CEK}',
+      {
+        schoolName: 'SMPN 1 Contoh',
+        eventTitle: 'Kelulusan',
+        academicYear: '2025/2026',
+        schedule: '2 Juni 2026 10:00 WIB',
+        portalUrl: 'https://kabary.awanbeo.my.id/s/smpn1',
+        keyInstruction: 'Siapkan NISN.'
+      }
+    )
+    expect(rendered).toBe(
+      'Assalamualaikum SMPN 1 Contoh: Kelulusan (2025/2026) buka 2 Juni 2026 10:00 WIB. Cek: https://kabary.awanbeo.my.id/s/smpn1. Siapkan NISN.'
+    )
+
+    const fallback = renderWaBroadcastTemplate('', {
+      schoolName: 'SDN Demo',
+      eventTitle: 'PPDB',
+      academicYear: '2026/2027',
+      schedule: '1 Juli 2026',
+      portalUrl: 'https://kabary.awanbeo.my.id/s/sdn-demo',
+      keyInstruction: 'Siapkan No Pendaftaran.'
+    })
+    expect(fallback).toContain('SDN Demo')
+    expect(fallback).toContain('https://kabary.awanbeo.my.id/s/sdn-demo')
+
+    const db = await getDb()
+    await db
+      .prepare('UPDATE events SET wa_template = ? WHERE id = ?')
+      .bind('Halo {NAMA_SEKOLAH}', 'demo-event-open')
+      .run()
+    const row = await db
+      .prepare('SELECT wa_template FROM events WHERE id = ?')
+      .bind('demo-event-open')
+      .first<{ wa_template: string }>()
+    expect(row?.wa_template).toBe('Halo {NAMA_SEKOLAH}')
   })
 })

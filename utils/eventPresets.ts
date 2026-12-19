@@ -109,3 +109,41 @@ export function resolveDocumentNumber(opts: {
 
   return format
 }
+
+export const DOC_TEMPLATE_HEADINGS: Record<DocTemplateKey, string> = {
+  SKL: 'SURAT KETERANGAN LULUS',
+  SPMB: 'BUKTI DITERIMA SELEKSI SPMB / PPDB',
+  KELAS: 'SURAT KETERANGAN PENEMPATAN KELAS',
+  SURAT_KETERANGAN: 'SURAT KETERANGAN HASIL SELEKSI'
+}
+
+export const DEFAULT_WA_TEMPLATE = `Yth. Bapak/Ibu Orang Tua/Wali Murid {NAMA_SEKOLAH},
+
+{JUDUL_EVENT} Tahun Ajaran {TAHUN_AJARAN} dapat diakses secara online mulai:
+Jadwal: {JADWAL}
+
+Silakan buka tautan resmi berikut:
+{LINK_PORTAL}
+
+{KUNCI_CEK} Terima kasih.`
+
+export function renderWaBroadcastTemplate(
+  template: string | null | undefined,
+  vars: {
+    schoolName: string
+    eventTitle: string
+    academicYear: string
+    schedule: string
+    portalUrl: string
+    keyInstruction: string
+  }
+): string {
+  const raw = template && template.trim() ? template : DEFAULT_WA_TEMPLATE
+  return raw
+    .replaceAll('{NAMA_SEKOLAH}', vars.schoolName)
+    .replaceAll('{JUDUL_EVENT}', vars.eventTitle)
+    .replaceAll('{TAHUN_AJARAN}', vars.academicYear)
+    .replaceAll('{JADWAL}', vars.schedule)
+    .replaceAll('{LINK_PORTAL}', vars.portalUrl)
+    .replaceAll('{KUNCI_CEK}', vars.keyInstruction)
+}

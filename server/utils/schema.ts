@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS events (
   preview_token TEXT NOT NULL,
   welcome_note TEXT,
   graduation_note TEXT,
+  wa_template TEXT,
   skl_number_format TEXT,
   skl_issue_place_date TEXT,
   skl_intro_text TEXT,

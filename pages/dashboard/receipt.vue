@@ -56,88 +56,127 @@ useSeoMeta({
       </NuxtLink>
     </div>
 
-    <!-- Printable Receipt -->
+    <!-- Printable SPJ BOS Receipt (A4) -->
     <article
       v-else-if="receipt"
-      class="mx-auto max-w-[210mm] rounded-sm border border-hairline bg-white p-8 sm:p-12 text-ink shadow-xl print:max-w-none print:border-0 print:shadow-none print:p-6"
+      class="mx-auto max-w-[210mm] rounded-sm border border-hairline bg-white p-7 sm:p-12 text-black shadow-xl print:max-w-none print:border-0 print:shadow-none print:p-0"
     >
-      <header class="flex items-center justify-between border-b-2 border-primary pb-5">
-        <div class="flex items-center gap-3">
-          <BrandMark :size="40" />
+      <!-- Header -->
+      <header class="flex flex-col gap-4 border-b-[3px] border-double border-ink pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3.5">
+          <BrandMark :size="44" />
           <div>
-            <p class="font-serif text-xl font-semibold text-ink">Kabary by Awanbeo</p>
+            <p class="font-serif text-2xl font-bold leading-tight text-ink">Kabary by Awanbeo</p>
             <p class="text-xs text-ink-muted">Platform Portal Pengumuman Resmi &amp; Dokumen Digital Sekolah</p>
+            <p class="mt-0.5 font-mono text-[11px] text-ink-muted">kabary.awanbeo.my.id · Awanbeo Digital</p>
           </div>
         </div>
-        <div class="text-right">
-          <p class="text-xs font-bold uppercase tracking-widest text-accent">KWITANSI PEMBAYARAN</p>
-          <p class="mt-0.5 font-mono text-sm font-bold text-ink">{{ receipt.receiptNumber }}</p>
+        <div class="sm:text-right">
+          <p class="text-xs font-bold uppercase tracking-widest text-accent">KWITANSI PEMBAYARAN RESMI</p>
+          <p class="mt-1 font-mono text-sm font-bold text-ink">{{ receipt.receiptNumber }}</p>
+          <p class="mt-0.5 text-xs text-ink-muted">Tanggal: {{ receipt.activatedAtLocal }}</p>
         </div>
       </header>
 
-      <div class="mt-6 rounded-xl border border-hairline bg-canvas p-5">
-        <dl class="space-y-3 text-sm">
-          <div class="grid grid-cols-3 gap-2">
-            <dt class="font-semibold text-ink-muted">Telah Terima Dari</dt>
-            <dd class="col-span-2 font-bold text-ink">
-              {{ receipt.school.name }}
-              <span v-if="receipt.school.npsn" class="font-mono font-normal text-xs text-ink-muted">
-                (NPSN: {{ receipt.school.npsn }})
-              </span>
-            </dd>
-          </div>
-          <div v-if="receipt.school.address || receipt.school.kabupaten" class="grid grid-cols-3 gap-2">
-            <dt class="font-semibold text-ink-muted">Alamat Instansi</dt>
-            <dd class="col-span-2 text-ink">
+      <!-- Payer & Terbilang -->
+      <section class="mt-6 space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2 rounded-xl border border-hairline bg-canvas p-5 text-sm print:bg-white print:border-black/40">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Telah Terima Dari</p>
+            <p class="mt-1 text-base font-bold text-ink">{{ receipt.school.name }}</p>
+            <p v-if="receipt.school.npsn" class="font-mono text-xs text-ink-muted">NPSN: {{ receipt.school.npsn }}</p>
+            <p v-if="receipt.school.address || receipt.school.kabupaten" class="mt-1 text-xs text-ink-muted">
               {{ receipt.school.address || receipt.school.kabupaten }}
-            </dd>
+            </p>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <dt class="font-semibold text-ink-muted">Uang Sejumlah</dt>
-            <dd class="col-span-2 font-serif italic font-semibold text-ink">
+          <div class="sm:border-l sm:border-hairline sm:pl-4 print:border-black/30">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Uang Sejumlah (Terbilang)</p>
+            <div class="mt-1.5 rounded-lg border-2 border-dashed border-primary/40 bg-surface px-3.5 py-2.5 font-serif italic font-semibold text-ink print:border-black">
               # {{ receipt.amountWords }} #
-            </dd>
+            </div>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <dt class="font-semibold text-ink-muted">Untuk Pembayaran</dt>
-            <dd class="col-span-2 text-ink leading-relaxed">
-              {{ receipt.description }}
-            </dd>
-          </div>
-        </dl>
-      </div>
+        </div>
 
-      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-hairline py-4">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Total Pembayaran (Lunas)</p>
-          <p class="mt-1 font-mono text-2xl font-extrabold text-primary tabular-nums">
-            {{ receipt.amountFormatted }},-
+        <!-- Itemized Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse border border-ink/40 text-xs sm:text-sm print:border-black">
+            <thead>
+              <tr class="bg-canvas text-ink print:bg-stone-100">
+                <th class="border border-ink/40 px-3 py-2 w-10 text-center print:border-black">No</th>
+                <th class="border border-ink/40 px-3 py-2 text-left print:border-black">Uraian Pembayaran / Layanan</th>
+                <th class="border border-ink/40 px-3 py-2 w-28 text-center print:border-black">Masa Berlaku</th>
+                <th class="border border-ink/40 px-3 py-2 w-14 text-center print:border-black">Qty</th>
+                <th class="border border-ink/40 px-3 py-2 w-32 text-right print:border-black">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-ink/40 px-3 py-3 text-center print:border-black">1</td>
+                <td class="border border-ink/40 px-3 py-3 leading-relaxed print:border-black">
+                  <p class="font-bold text-ink">Aktivasi Lisensi Paket Pro Sekolah</p>
+                  <p class="mt-0.5 text-xs text-ink-muted print:text-black">
+                    Portal pengumuman kelulusan, SPMB/PPDB, pembagian kelas &amp; cetak dokumen resmi A4 ber-QR Code tanpa batas (Fair Use).
+                  </p>
+                </td>
+                <td class="border border-ink/40 px-3 py-3 text-center font-semibold print:border-black">Permanen</td>
+                <td class="border border-ink/40 px-3 py-3 text-center tabular-nums print:border-black">1</td>
+                <td class="border border-ink/40 px-3 py-3 text-right font-mono font-semibold tabular-nums print:border-black">
+                  {{ receipt.amountFormatted }},-
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="bg-canvas font-bold print:bg-stone-100">
+                <td colspan="4" class="border border-ink/40 px-3 py-2.5 text-right uppercase tracking-wide print:border-black">
+                  Total Pembayaran (Lunas)
+                </td>
+                <td class="border border-ink/40 px-3 py-2.5 text-right font-mono text-base text-primary tabular-nums print:border-black print:text-black">
+                  {{ receipt.amountFormatted }},-
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Status Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-positive-border bg-status-positive-bg px-4 py-2.5 text-xs print:border-black print:bg-white">
+          <p class="font-medium text-ink">
+            <strong>Catatan SPJ Dana BOS:</strong> Kwitansi ini sah sebagai bukti pembayaran layanan digital sekolah.
+          </p>
+          <span class="inline-flex items-center gap-1.5 font-bold text-status-positive print:text-black">
+            <ShieldCheck class="h-4 w-4" />
+            <span>LUNAS · LISENSI PERMANEN</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Dual Signature Block (SPJ BOS Archive) -->
+      <section class="mt-10 grid gap-8 sm:grid-cols-2 break-inside-avoid text-sm text-ink">
+        <div class="text-center sm:text-left">
+          <p class="text-xs text-ink-muted print:text-black">Mengetahui,</p>
+          <p class="font-semibold">Kepala Sekolah / Bendahara BOS,</p>
+          <div class="h-20" />
+          <div class="mx-auto sm:mx-0 w-56 border-b border-ink/60 print:border-black" />
+          <p class="mt-1.5 text-xs text-ink-muted print:text-black">
+            {{ receipt.school.principalName || 'Nama & NIP (Opsional untuk arsip SPJ)' }}
           </p>
         </div>
-        <div class="inline-flex items-center gap-2 rounded-full border border-status-positive-border bg-status-positive-bg px-4 py-1.5 text-xs font-bold text-status-positive">
-          <ShieldCheck class="h-4 w-4" />
-          <span>LUNAS · LISENSI PERMANEN</span>
-        </div>
-      </div>
 
-      <div class="mt-8 flex items-end justify-between gap-6">
-        <div class="text-xs text-ink-muted max-w-xs space-y-1">
-          <p class="font-semibold text-ink">Catatan SPJ Dana BOS:</p>
-          <p>
-            Kwitansi ini diterbitkan secara sah oleh sistem Kabary by Awanbeo sebagai bukti pembayaran layanan digital sekolah.
-          </p>
-        </div>
-        <div class="w-60 text-sm text-ink">
-          <p>Indonesia, {{ receipt.activatedAtLocal }}</p>
+        <div class="text-center sm:text-right">
+          <p class="text-xs text-ink-muted print:text-black">Indonesia, {{ receipt.activatedAtLocal }}</p>
           <p class="font-semibold">Penerima,</p>
-          <div class="my-4 inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
+          <div class="my-4 inline-flex items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3.5 py-2 text-xs font-bold text-accent print:border-black print:bg-white print:text-black">
             <ShieldCheck class="h-4 w-4" />
             <span>TERVERIFIKASI AWANBEO</span>
           </div>
           <p class="font-bold underline underline-offset-2">Tim Kabary by Awanbeo</p>
-          <p class="text-xs text-ink-muted">kabary.awanbeo.my.id</p>
+          <p class="text-xs text-ink-muted print:text-black">kabary.awanbeo.my.id</p>
         </div>
-      </div>
+      </section>
+
+      <footer class="mt-10 border-t border-hairline pt-3 text-center text-[10px] text-ink-muted print:border-black/40 print:text-black">
+        Dicetak dari sistem resmi Kabary by Awanbeo · No. Kwitansi: <span class="font-mono">{{ receipt.receiptNumber }}</span>
+      </footer>
     </article>
   </div>
 </template>

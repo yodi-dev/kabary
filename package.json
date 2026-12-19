@@ -1,6 +1,6 @@
 {
   "name": "kabary-by-awanbeo",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,10 @@
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 execute kabary-db --local --file=./migrations/0001_init.sql",
     "db:migrate:v2:local": "wrangler d1 execute kabary-db --local --file=./migrations/0002_kabary_v2.sql",
+    "db:migrate:v3:local": "wrangler d1 execute kabary-db --local --file=./migrations/0003_wa_template.sql",
     "db:migrate:remote": "wrangler d1 execute kabary-db --remote --file=./migrations/0001_init.sql",
-    "db:migrate:v2:remote": "wrangler d1 execute kabary-db --remote --file=./migrations/0002_kabary_v2.sql"
+    "db:migrate:v2:remote": "wrangler d1 execute kabary-db --remote --file=./migrations/0002_kabary_v2.sql",
+    "db:migrate:v3:remote": "wrangler d1 execute kabary-db --remote --file=./migrations/0003_wa_template.sql"
   },
   "dependencies": {
     "lucide-vue-next": "^0.475.0",
