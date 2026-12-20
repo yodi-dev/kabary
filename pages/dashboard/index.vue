@@ -16,6 +16,7 @@ import {
   Loader2
 } from 'lucide-vue-next'
 import { formatIndonesianAnnouncementTime, type IndonesiaTimezone } from '~/utils/timezone'
+import { EVENT_PRESETS, type EventTypeKey } from '~/utils/eventPresets'
 
 useSeoMeta({
   title: 'Dashboard Operator Sekolah | Kabary by Awanbeo',
@@ -102,7 +103,7 @@ const { openDialog: openCreateDialog, closeDialog: closeCreateDialog } = useDial
 const planDialogRef = ref<{ open: () => void; close: () => void } | null>(null)
 
 const newTitle = ref('')
-const newType = ref('KELULUSAN')
+const newType = ref<EventTypeKey>('KELULUSAN')
 const newYear = ref('2025/2026')
 const newTimezone = ref<IndonesiaTimezone>('WIB')
 const newDateLocal = ref('2026-06-02T20:00')
@@ -110,6 +111,18 @@ const creating = ref(false)
 const createError = ref('')
 const createTitleError = ref('')
 const copiedSlug = ref('')
+
+const PRESET_LIST = Object.values(EVENT_PRESETS)
+
+function selectCreatePreset(key: EventTypeKey) {
+  const prevSuggested = EVENT_PRESETS[newType.value]?.suggestedTitle
+  newType.value = key
+  if (!newTitle.value.trim() || newTitle.value.trim() === prevSuggested) {
+    newTitle.value = EVENT_PRESETS[key].suggestedTitle
+  }
+  createTitleError.value = ''
+  createError.value = ''
+}
 
 const toastNotice = ref('')
 const toastType = ref<'success' | 'error'>('success')
@@ -154,7 +167,7 @@ async function handleCreateEvent() {
     })
     closeCreateDialog()
     await refreshEvents()
-    await navigateTo(`/dashboard/events/${res.id}`)
+    await navigateTo(`/dashboard/events/${res.id}?tab=students`)
   } catch (err: any) {
     createError.value = err?.data?.statusMessage || 'Gagal membuat event pengumuman.'
   } finally {
@@ -206,7 +219,7 @@ async function copyPortalUrl(slug: string) {
           <div>
             <p class="text-sm font-bold text-status-positive">Selamat datang di Kabary by Awanbeo!</p>
             <p class="mt-1 text-xs leading-relaxed text-ink-muted">
-              Akun sekolah dan 1 portal pengumuman awal (Paket Starter) sudah siap digunakan. Klik <strong>Kelola Portal &amp; Peserta</strong> di bawah untuk mengatur jadwal rilis, kunci cek, dan mengunggah data Excel, atau lengkapi kop surat di tab <strong>Profil &amp; Kop Sekolah</strong>.
+              Akun sekolah Anda (Paket Starter) sudah siap digunakan. Lengkapi kop surat di tab <strong>Profil &amp; Kop Sekolah</strong>, lalu klik <strong>Buat Pengumuman Pertama</strong> di bawah untuk memilih preset (Kelulusan, SPMB/PPDB, Pembagian Kelas, atau Seleksi Umum).
             </p>
           </div>
           <button
@@ -422,7 +435,7 @@ async function copyPortalUrl(slug: string) {
       ref="createDialogRef"
       closedby="any"
       aria-labelledby="create-event-title"
-      class="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
+      class="w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-hairline bg-surface p-5 sm:p-6 shadow-2xl"
     >
       <div class="flex items-center justify-between">
         <h2 id="create-event-title" class="font-serif text-xl font-medium text-ink">
@@ -466,77 +479,101 @@ async function copyPortalUrl(slug: string) {
         <span>{{ createError }}</span>
       </div>
 
-      <form class="mt-4 space-y-4" novalidate @submit.prevent="handleCreateEvent">
+      <form class="mt-4 space-y-5" novalidate @submit.prevent="handleCreateEvent">
+        <!-- Step 1: Visual Preset Selection -->
         <div>
-          <label for="evt-title" class="block text-sm font-semibold text-ink">Judul Pengumuman</label>
-          <input
-            id="evt-title"
-            v-model="newTitle"
-            type="text"
-            autofocus
-            :aria-invalid="!!createTitleError"
-            :aria-describedby="createTitleError ? 'evt-title-error' : undefined"
-            placeholder="Contoh: Pengumuman Kelulusan Kelas VI"
-            :class="
-              createTitleError
-                ? 'border-status-negative focus:border-status-negative focus:ring-status-negative/20'
-                : 'border-hairline focus:border-primary focus:ring-primary/20'
-            "
-            class="mt-1 block w-full min-h-[48px] rounded-xl border bg-surface px-3.5 py-2 text-base text-ink placeholder:text-ink-muted/70 transition focus:outline-none focus:ring-2"
-            @input="createTitleError = ''; createError = ''"
-          />
-          <p v-if="createTitleError" id="evt-title-error" class="mt-1 text-xs font-medium text-status-negative">
-            {{ createTitleError }}
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label for="evt-type" class="block text-sm font-semibold text-ink">Jenis</label>
-            <select
-              id="evt-type"
-              v-model="newType"
-              class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 py-2 text-base text-ink transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+          <p class="block text-sm font-semibold text-ink">1. Pilih Jenis Pengumuman (Preset)</p>
+          <p class="mt-0.5 text-xs text-ink-muted">Kunci cek, template Excel, dokumen A4, dan pesan WA akan disesuaikan otomatis.</p>
+          <div class="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Pilih jenis pengumuman">
+            <button
+              v-for="preset in PRESET_LIST"
+              :key="preset.key"
+              type="button"
+              role="radio"
+              :aria-checked="newType === preset.key"
+              :class="
+                newType === preset.key
+                  ? 'border-primary bg-primary-soft/80 ring-2 ring-primary/20'
+                  : 'border-hairline bg-canvas/50 hover:border-primary/40 hover:bg-surface'
+              "
+              class="rounded-xl border p-3.5 text-left transition"
+              @click="selectCreatePreset(preset.key)"
             >
-              <option value="KELULUSAN">Kelulusan</option>
-              <option value="PPDB">Seleksi SPMB / PPDB</option>
-              <option value="PEMBAGIAN_KELAS">Pembagian Kelas</option>
-              <option value="SELEKSI_UMUM">Seleksi Umum</option>
-            </select>
-          </div>
-          <div>
-            <label for="evt-year" class="block text-sm font-semibold text-ink">Tahun Ajaran</label>
-            <input
-              id="evt-year"
-              v-model="newYear"
-              type="text"
-              placeholder="2025/2026"
-              class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3.5 py-2 text-base text-ink placeholder:text-ink-muted/70 transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            />
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-ink">{{ preset.shortLabel }}</span>
+                <span
+                  :class="newType === preset.key ? 'border-primary bg-primary text-white' : 'border-hairline bg-surface'"
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
+                  aria-hidden="true"
+                >
+                  <Check v-if="newType === preset.key" class="h-2.5 w-2.5" />
+                </span>
+              </div>
+              <p class="mt-1 text-[11px] leading-snug text-ink-muted">{{ preset.shortDescription }}</p>
+            </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="sm:col-span-2">
-            <label for="evt-date" class="block text-sm font-semibold text-ink">Jadwal Rilis</label>
-            <input
-              id="evt-date"
-              v-model="newDateLocal"
-              type="datetime-local"
-              class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 py-2 text-base text-ink transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            />
+        <!-- Step 2: Basic Event Info -->
+        <div class="space-y-4 border-t border-hairline pt-4">
+          <p class="block text-sm font-semibold text-ink">2. Informasi Dasar Event</p>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label for="evt-title" class="block text-xs font-semibold text-ink">Judul Pengumuman</label>
+              <input
+                id="evt-title"
+                v-model="newTitle"
+                type="text"
+                :aria-invalid="!!createTitleError"
+                :aria-describedby="createTitleError ? 'evt-title-error' : undefined"
+                :placeholder="`Contoh: ${EVENT_PRESETS[newType].suggestedTitle}`"
+                :class="
+                  createTitleError
+                    ? 'border-status-negative focus:border-status-negative focus:ring-status-negative/20'
+                    : 'border-hairline focus:border-primary focus:ring-primary/20'
+                "
+                class="mt-1 block w-full min-h-[46px] rounded-xl border bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/70 transition focus:outline-none focus:ring-2"
+                @input="createTitleError = ''; createError = ''"
+              />
+              <p v-if="createTitleError" id="evt-title-error" class="mt-1 text-xs font-medium text-status-negative">
+                {{ createTitleError }}
+              </p>
+            </div>
+            <div>
+              <label for="evt-year" class="block text-xs font-semibold text-ink">Tahun Ajaran</label>
+              <input
+                id="evt-year"
+                v-model="newYear"
+                type="text"
+                placeholder="2025/2026"
+                class="mt-1 block w-full min-h-[46px] rounded-xl border border-hairline bg-surface px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/70 transition focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
           </div>
-          <div>
-            <label for="evt-tz" class="block text-sm font-semibold text-ink">Zona Waktu</label>
-            <select
-              id="evt-tz"
-              v-model="newTimezone"
-              class="mt-1 block w-full min-h-[48px] rounded-xl border border-hairline bg-surface px-3 py-2 text-base text-ink transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            >
-              <option value="WIB">WIB</option>
-              <option value="WITA">WITA</option>
-              <option value="WIT">WIT</option>
-            </select>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label for="evt-date" class="block text-xs font-semibold text-ink">Jadwal Rilis</label>
+              <input
+                id="evt-date"
+                v-model="newDateLocal"
+                type="datetime-local"
+                class="mt-1 block w-full min-h-[46px] rounded-xl border border-hairline bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="evt-tz" class="block text-xs font-semibold text-ink">Zona Waktu</label>
+              <select
+                id="evt-tz"
+                v-model="newTimezone"
+                class="mt-1 block w-full min-h-[46px] rounded-xl border border-hairline bg-surface px-3 py-2 text-sm text-ink transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+              >
+                <option value="WIB">WIB</option>
+                <option value="WITA">WITA</option>
+                <option value="WIT">WIT</option>
+              </select>
+            </div>
           </div>
         </div>
 

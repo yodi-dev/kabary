@@ -112,17 +112,37 @@ describe('Spreadsheet & Date Normalization', () => {
     const noneResult = parseSpreadsheetRows(
       [
         {
-          NISN: '0139998887',
+          'NISN / ID Siswa': '0139998887',
           'Nama Lengkap': 'Dika Pratama',
           Kelas: 'VII-B',
           Status: 'TERDAFTAR'
         }
       ],
-      { secondaryKeyMode: 'NONE' }
+      { secondaryKeyMode: 'NONE', primaryKeyLabel: 'NISN / ID Siswa' }
     )
     expect(noneResult.errors).toHaveLength(0)
+    expect(noneResult.validStudents[0].nisn).toBe('0139998887')
     expect(noneResult.validStudents[0].birthDate).toBe('')
     expect(noneResult.validStudents[0].status).toBe('TERDAFTAR')
+
+    const customLabelResult = parseSpreadsheetRows(
+      [
+        {
+          'No. Induk': 'IND-042',
+          'Nama Lengkap': 'Sari Wulandari',
+          'Kode Unik': '778899',
+          Status: 'LOLOS'
+        }
+      ],
+      {
+        secondaryKeyMode: 'ACCESS_CODE',
+        primaryKeyLabel: 'No. Induk',
+        secondaryKeyLabel: 'Kode Unik'
+      }
+    )
+    expect(customLabelResult.errors).toHaveLength(0)
+    expect(customLabelResult.validStudents[0].nisn).toBe('IND-042')
+    expect(customLabelResult.validStudents[0].accessCode).toBe('778899')
   })
 
   it('resolves document numbers for collective, {NO_URUT}, and Excel override', () => {

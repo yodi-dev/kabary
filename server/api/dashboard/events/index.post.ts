@@ -74,10 +74,10 @@ export default defineEventHandler(async (event) => {
       `INSERT INTO events (
         id, school_id, slug, title, event_type, academic_year,
         announcement_at, timezone, theme_color, status, plan,
-        preview_token, welcome_note, graduation_note, skl_intro_text,
+        preview_token, welcome_note, graduation_note, wa_template, skl_intro_text,
         primary_key_label, secondary_key_mode, secondary_key_label, doc_template,
         is_demo, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teal', 'PUBLISHED', ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'teal', 'PUBLISHED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
     )
     .bind(
       id,
@@ -92,6 +92,7 @@ export default defineEventHandler(async (event) => {
       previewToken,
       preset.defaultWelcomeNote,
       preset.defaultGraduationNote,
+      preset.defaultWaTemplate,
       preset.defaultDocIntroText,
       preset.defaultPrimaryKeyLabel,
       preset.defaultSecondaryKeyMode,

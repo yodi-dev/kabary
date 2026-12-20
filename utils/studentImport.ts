@@ -41,6 +41,8 @@ export interface SpreadsheetParseResult {
 
 export interface SpreadsheetParseOptions {
   secondaryKeyMode?: SecondaryKeyMode
+  primaryKeyLabel?: string
+  secondaryKeyLabel?: string
 }
 
 export function sanitizeExcelCell(val: unknown): string | number {
@@ -176,20 +178,36 @@ export function parseSpreadsheetRows(
   const subjectSet = new Set<string>()
   const seenPrimaryKey = new Set<string>()
 
+  const primaryKeyAliases = [
+    ...(options.primaryKeyLabel?.trim() ? [options.primaryKeyLabel.trim()] : []),
+    'nisn',
+    'nomor nisn',
+    'id siswa',
+    'nisn / id siswa',
+    'nisn/id siswa',
+    'no peserta / nisn',
+    'nomor pendaftaran',
+    'no pendaftaran',
+    'id peserta',
+    'kode peserta',
+    'nomor peserta'
+  ]
+
+  const accessCodeAliases = [
+    ...(options.secondaryKeyLabel?.trim() ? [options.secondaryKeyLabel.trim()] : []),
+    'pin',
+    'pin / kode akses',
+    'pin/kode akses',
+    'kode akses',
+    'access_code',
+    'pin ujian',
+    'token'
+  ]
+
   rows.forEach((row, index) => {
     const rowNumber = index + 2
 
-    const rawNisn = getHeaderValue(row, [
-      'nisn',
-      'nomor nisn',
-      'id siswa',
-      'no peserta / nisn',
-      'nomor pendaftaran',
-      'no pendaftaran',
-      'id peserta',
-      'kode peserta',
-      'nomor peserta'
-    ])
+    const rawNisn = getHeaderValue(row, primaryKeyAliases)
     const rawName = getHeaderValue(row, ['nama', 'nama lengkap', 'nama siswa', 'nama peserta'])
     const rawBirthDate = getHeaderValue(row, [
       'tanggal lahir',
@@ -198,13 +216,7 @@ export function parseSpreadsheetRows(
       'birth_date',
       'ttl'
     ])
-    const rawAccessCode = getHeaderValue(row, [
-      'pin',
-      'kode akses',
-      'access_code',
-      'pin ujian',
-      'token'
-    ])
+    const rawAccessCode = getHeaderValue(row, accessCodeAliases)
 
     // Skip completely empty trailing rows
     if (!rawNisn && !rawName && !rawBirthDate && !rawAccessCode) {

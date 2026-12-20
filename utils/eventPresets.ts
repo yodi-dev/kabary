@@ -5,6 +5,10 @@ export type DocTemplateKey = 'SKL' | 'SPMB' | 'KELAS' | 'SURAT_KETERANGAN'
 export interface EventPresetConfig {
   key: EventTypeKey
   label: string
+  shortLabel: string
+  shortDescription: string
+  suggestedTitle: string
+  includeGradesInTemplate: boolean
   defaultPrimaryKeyLabel: string
   defaultSecondaryKeyMode: SecondaryKeyMode
   defaultSecondaryKeyLabel: string
@@ -12,6 +16,7 @@ export interface EventPresetConfig {
   defaultWelcomeNote: string
   defaultGraduationNote: string
   defaultDocIntroText: string
+  defaultWaTemplate: string
   defaultPositiveStatus: string
 }
 
@@ -19,6 +24,10 @@ export const EVENT_PRESETS: Record<EventTypeKey, EventPresetConfig> = {
   KELULUSAN: {
     key: 'KELULUSAN',
     label: 'Pengumuman Kelulusan',
+    shortLabel: 'Kelulusan & SKL',
+    shortDescription: 'NISN + Tgl Lahir · Nilai & cetak SKL otomatis.',
+    suggestedTitle: 'Pengumuman Kelulusan Siswa',
+    includeGradesInTemplate: true,
     defaultPrimaryKeyLabel: 'NISN',
     defaultSecondaryKeyMode: 'BIRTH_DATE',
     defaultSecondaryKeyLabel: 'Tanggal Lahir',
@@ -29,11 +38,30 @@ export const EVENT_PRESETS: Record<EventTypeKey, EventPresetConfig> = {
       'Selamat kepada peserta didik yang dinyatakan lulus. Harap menjaga ketertiban dan mengikuti arahan resmi sekolah.',
     defaultDocIntroText:
       'Yang bertanda tangan di bawah ini Kepala Sekolah menerangkan bahwa peserta didik berikut telah memenuhi kriteria kelulusan:',
+    defaultWaTemplate: `*PENGUMUMAN KELULUSAN RESMI*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · TA {TAHUN_AJARAN}
+
+Yth. Bapak/Ibu Orang Tua/Wali Murid,
+Hasil kelulusan dan Surat Keterangan Lulus (SKL) digital dapat diakses secara online mulai:
+
+Jadwal: *{JADWAL}*
+Syarat Cek: {KUNCI_CEK}
+
+Tautan resmi:
+{LINK_PORTAL}
+
+Terima kasih atas perhatian dan kerja samanya.
+_Pesan resmi dari {NAMA_SEKOLAH}._`,
     defaultPositiveStatus: 'LULUS'
   },
   PPDB: {
     key: 'PPDB',
     label: 'Seleksi SPMB / PPDB',
+    shortLabel: 'SPMB / PPDB',
+    shortDescription: 'No. Pendaftaran + Tgl Lahir · Bukti diterima.',
+    suggestedTitle: 'Pengumuman Hasil SPMB / PPDB',
+    includeGradesInTemplate: true,
     defaultPrimaryKeyLabel: 'Nomor Pendaftaran',
     defaultSecondaryKeyMode: 'BIRTH_DATE',
     defaultSecondaryKeyLabel: 'Tanggal Lahir',
@@ -44,11 +72,30 @@ export const EVENT_PRESETS: Record<EventTypeKey, EventPresetConfig> = {
       'Bagi peserta yang dinyatakan DITERIMA, harap melakukan daftar ulang sesuai jadwal yang tertera pada bukti penerimaan.',
     defaultDocIntroText:
       'Berdasarkan hasil verifikasi dan seleksi penerimaan peserta didik baru, panitia menerangkan bahwa calon peserta didik berikut:',
+    defaultWaTemplate: `*PENGUMUMAN SELEKSI SPMB / PPDB*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · TA {TAHUN_AJARAN}
+
+Yth. Bapak/Ibu Orang Tua/Calon Peserta Didik,
+Hasil seleksi penerimaan dan bukti diterima dapat diakses secara online mulai:
+
+Jadwal: *{JADWAL}*
+Syarat Cek: {KUNCI_CEK}
+
+Tautan resmi:
+{LINK_PORTAL}
+
+Bagi yang dinyatakan diterima, mohon mengikuti jadwal daftar ulang sesuai keterangan pada dokumen. Terima kasih.
+_Pesan resmi dari {NAMA_SEKOLAH}._`,
     defaultPositiveStatus: 'DITERIMA'
   },
   PEMBAGIAN_KELAS: {
     key: 'PEMBAGIAN_KELAS',
     label: 'Pembagian Kelas / Rombel',
+    shortLabel: 'Pembagian Kelas',
+    shortDescription: 'Cukup NISN / ID Siswa · Tanpa kolom nilai.',
+    suggestedTitle: 'Pengumuman Pembagian Kelas',
+    includeGradesInTemplate: false,
     defaultPrimaryKeyLabel: 'NISN / ID Siswa',
     defaultSecondaryKeyMode: 'NONE',
     defaultSecondaryKeyLabel: '',
@@ -59,11 +106,30 @@ export const EVENT_PRESETS: Record<EventTypeKey, EventPresetConfig> = {
       'Silakan mencatat ruang kelas serta nama wali kelas Anda untuk hari pertama masuk sekolah.',
     defaultDocIntroText:
       'Dengan ini disampaikan penetapan penempatan kelas/rombongan belajar bagi peserta didik berikut:',
+    defaultWaTemplate: `*INFO PEMBAGIAN KELAS*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · TA {TAHUN_AJARAN}
+
+Yth. Bapak/Ibu Orang Tua/Wali Murid,
+Informasi penempatan kelas dan ruang belajar dapat dilihat secara online mulai:
+
+Jadwal: *{JADWAL}*
+Syarat Cek: {KUNCI_CEK}
+
+Tautan resmi:
+{LINK_PORTAL}
+
+Silakan mencatat ruang kelas serta informasi wali kelas untuk hari pertama masuk sekolah. Terima kasih.
+_Pesan resmi dari {NAMA_SEKOLAH}._`,
     defaultPositiveStatus: 'TERDAFTAR'
   },
   SELEKSI_UMUM: {
     key: 'SELEKSI_UMUM',
     label: 'Seleksi Umum / Beasiswa / Lomba',
+    shortLabel: 'Seleksi Umum',
+    shortDescription: 'ID Peserta + PIN Akses · Surat hasil.',
+    suggestedTitle: 'Pengumuman Hasil Seleksi',
+    includeGradesInTemplate: true,
     defaultPrimaryKeyLabel: 'ID Peserta',
     defaultSecondaryKeyMode: 'ACCESS_CODE',
     defaultSecondaryKeyLabel: 'PIN / Kode Akses',
@@ -74,6 +140,21 @@ export const EVENT_PRESETS: Record<EventTypeKey, EventPresetConfig> = {
       'Peserta yang dinyatakan LOLOS dimohon mengikuti tahap pemberkasan atau pengarahan selanjutnya.',
     defaultDocIntroText:
       'Panitia pelaksana dengan ini menerangkan hasil evaluasi dan penetapan terhadap peserta berikut:',
+    defaultWaTemplate: `*PENGUMUMAN HASIL SELEKSI*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · {TAHUN_AJARAN}
+
+Yth. Peserta / Orang Tua / Wali,
+Hasil seleksi resmi dapat diakses secara online mulai:
+
+Jadwal: *{JADWAL}*
+Syarat Cek: {KUNCI_CEK}
+
+Tautan resmi:
+{LINK_PORTAL}
+
+Terima kasih atas partisipasi Anda.
+_Pesan resmi dari {NAMA_SEKOLAH}._`,
     defaultPositiveStatus: 'LOLOS'
   }
 }
@@ -84,6 +165,10 @@ export function getEventPreset(eventType?: string | null): EventPresetConfig {
     return EVENT_PRESETS[key]
   }
   return EVENT_PRESETS.KELULUSAN
+}
+
+export function getWaTemplateForEventType(eventType?: string | null): string {
+  return getEventPreset(eventType).defaultWaTemplate || DEFAULT_WA_TEMPLATE
 }
 
 export function resolveDocumentNumber(opts: {
@@ -117,15 +202,71 @@ export const DOC_TEMPLATE_HEADINGS: Record<DocTemplateKey, string> = {
   SURAT_KETERANGAN: 'SURAT KETERANGAN HASIL SELEKSI'
 }
 
-export const DEFAULT_WA_TEMPLATE = `Yth. Bapak/Ibu Orang Tua/Wali Murid {NAMA_SEKOLAH},
+export const DEFAULT_WA_TEMPLATE = `*PENGUMUMAN RESMI*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · TA {TAHUN_AJARAN}
 
-{JUDUL_EVENT} Tahun Ajaran {TAHUN_AJARAN} dapat diakses secara online mulai:
-Jadwal: {JADWAL}
+Yth. Bapak/Ibu Orang Tua/Wali Murid,
+Hasil pengumuman dapat diakses secara online mulai:
 
-Silakan buka tautan resmi berikut:
+Jadwal: *{JADWAL}*
+Syarat Cek: {KUNCI_CEK}
+
+Tautan resmi:
 {LINK_PORTAL}
 
-{KUNCI_CEK} Terima kasih.`
+Terima kasih atas perhatian dan kerja samanya.
+_Pesan resmi dari {NAMA_SEKOLAH}._`
+
+export interface WaTemplatePreset {
+  key: 'release' | 'reminder' | 'followup'
+  label: string
+  template: string
+}
+
+export const WA_TEMPLATE_PRESETS: WaTemplatePreset[] = [
+  {
+    key: 'release',
+    label: 'Resmi / Rilis',
+    template: DEFAULT_WA_TEMPLATE
+  },
+  {
+    key: 'reminder',
+    label: 'Pengingat H-1',
+    template: `*PENGINGAT JADWAL PENGUMUMAN*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH} · TA {TAHUN_AJARAN}
+
+Yth. Bapak/Ibu Orang Tua/Wali Murid,
+Kami mengingatkan bahwa pengumuman resmi akan dibuka pada:
+
+Jadwal: *{JADWAL}*
+Persiapan: {KUNCI_CEK}
+
+Portal akan terbuka otomatis sesuai jadwal melalui tautan:
+{LINK_PORTAL}
+
+Mohon simpan pesan ini agar memudahkan saat pengecekan. Terima kasih.
+_Pesan resmi dari {NAMA_SEKOLAH}._`
+  },
+  {
+    key: 'followup',
+    label: 'Belum Cek',
+    template: `*PENGINGAT PENGECEKAN HASIL*
+*{JUDUL_EVENT}*
+{NAMA_SEKOLAH}
+
+Yth. Bapak/Ibu Orang Tua/Wali Murid,
+Bagi yang belum sempat membuka hasil pengumuman, silakan segera mengakses tautan resmi berikut:
+
+{LINK_PORTAL}
+
+Syarat Cek: {KUNCI_CEK}
+
+Apabila ada kendala saat mengakses data, silakan hubungi panitia/wali kelas. Terima kasih.
+_Pesan resmi dari {NAMA_SEKOLAH}._`
+  }
+]
 
 export function renderWaBroadcastTemplate(
   template: string | null | undefined,

@@ -2,7 +2,6 @@ import { defineEventHandler, readBody, createError, getRequestIP } from 'h3'
 import { getDb } from '~/server/utils/db'
 import {
   generateId,
-  generateVerifyToken,
   getPasswordVersion,
   getValidatedSessionSecret,
   hashPassword,
@@ -10,7 +9,6 @@ import {
   signSessionToken
 } from '~/server/utils/crypto'
 import { checkRateLimit } from '~/server/utils/rateLimit'
-import { slugifySchoolText } from '~/utils/studentImport'
 
 export default defineEventHandler(async (event) => {
   const ip = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
@@ -87,41 +85,6 @@ export default defineEventHandler(async (event) => {
     )
     .run()
 
-  // Create starter event so the operator immediately has a working workspace
-  const baseSlug = slugifySchoolText(schoolName) || 'sekolah'
-  const suffix = Math.random().toString(36).slice(2, 6)
-  const eventSlug = `${baseSlug}-${suffix}`
-  const eventId = generateId('evt')
-  const previewToken = generateVerifyToken()
-  const defaultAnnouncement = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-
-  await db
-    .prepare(
-      `INSERT INTO events (
-        id, school_id, slug, title, event_type, academic_year,
-        announcement_at, timezone, theme_color, status, plan,
-        preview_token, welcome_note, graduation_note, is_demo, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
-    )
-    .bind(
-      eventId,
-      schoolId,
-      eventSlug,
-      `Pengumuman Kelulusan ${schoolName}`,
-      'KELULUSAN',
-      '2025/2026',
-      defaultAnnouncement,
-      'WIB',
-      'teal',
-      'PUBLISHED',
-      'FREE',
-      previewToken,
-      'Masukkan NISN dan Tanggal Lahir siswa untuk melihat hasil kelulusan resmi.',
-      'Selamat kepada peserta didik yang dinyatakan lulus. Harap menjaga ketertiban dan mengikuti arahan resmi sekolah.',
-      nowIso
-    )
-    .run()
-
   const sessionSecret = getValidatedSessionSecret(event)
   const pwdSig = await getPasswordVersion(passwordHash)
   const token = await signSessionToken({ schoolId, email, pwdSig }, sessionSecret)
@@ -136,6 +99,6 @@ export default defineEventHandler(async (event) => {
       email,
       plan: 'FREE'
     },
-    starterEventId: eventId
+    starterEventId: null
   }
 })

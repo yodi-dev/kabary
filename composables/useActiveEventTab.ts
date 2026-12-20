@@ -1,4 +1,4 @@
-export type EventSubTabKey = 'portal' | 'students' | 'skl'
+export type EventSubTabKey = 'portal' | 'students' | 'skl' | 'share'
 
 export interface ActiveEventTab {
   id: string
@@ -44,9 +44,13 @@ export function useActiveEventTab() {
         activeEvent.value = {
           id: parsed.id,
           title: parsed.title,
-          tab: parsed.tab === 'portal' || parsed.tab === 'students' || parsed.tab === 'skl'
-            ? parsed.tab
-            : undefined
+          tab:
+            parsed.tab === 'portal' ||
+            parsed.tab === 'students' ||
+            parsed.tab === 'skl' ||
+            parsed.tab === 'share'
+              ? parsed.tab
+              : undefined
         }
       }
     } catch {

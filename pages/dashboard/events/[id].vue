@@ -7,6 +7,7 @@ import {
   Check,
   AlertTriangle,
   CheckCircle2,
+  Settings,
   X
 } from 'lucide-vue-next'
 import { normalizeThemeKey } from '~/utils/themes'
@@ -55,15 +56,13 @@ const secondaryKeyLabel = computed(() => {
   return ''
 })
 
-type EventTabKey = 'portal' | 'students' | 'skl'
-const VALID_TABS = new Set<EventTabKey>(['portal', 'students', 'skl'])
+type EventTabKey = 'students' | 'skl' | 'share' | 'portal'
+const VALID_TABS = new Set<EventTabKey>(['students', 'skl', 'share', 'portal'])
 const initialTabQuery = typeof route.query.tab === 'string' ? (route.query.tab as EventTabKey) : null
 const activeTab = ref<EventTabKey>(
   initialTabQuery && VALID_TABS.has(initialTabQuery)
     ? initialTabQuery
-    : students.value.length === 0
-      ? 'portal'
-      : 'students'
+    : 'students'
 )
 
 function selectTab(tab: EventTabKey) {
@@ -74,7 +73,6 @@ function selectTab(tab: EventTabKey) {
 const isKopReady = computed(() =>
   Boolean(school.value?.principal_name && school.value?.kop_header_1 && school.value?.signature_url)
 )
-const isScheduleReady = computed(() => Boolean(evt.value?.announcement_at && evt.value?.title))
 const isStudentsReady = computed(() => students.value.length > 0)
 
 const { setActiveEvent } = useActiveEventTab()
@@ -318,32 +316,13 @@ watch(
           </div>
       </div>
 
-      <!-- 3-Step Tabs (Sticky on Scroll) -->
+      <!-- Workflow Tabs (1-3) + Dedicated Settings Tab -->
       <div class="sticky top-0 z-10 -mx-4 border-b border-hairline bg-canvas/95 px-4 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div
           role="tablist"
           aria-label="Langkah pengelolaan portal pengumuman"
-          class="flex gap-1 overflow-x-auto"
+          class="flex items-stretch gap-1 overflow-x-auto"
         >
-          <button
-            id="event-tab-portal"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === 'portal'"
-            aria-controls="event-panel-portal"
-            :class="activeTab === 'portal' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
-            class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition"
-            @click="selectTab('portal')"
-          >
-            <CheckCircle2 v-if="isScheduleReady" class="h-4 w-4 text-status-positive shrink-0" aria-hidden="true" />
-            <span
-              v-else
-              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
-              aria-hidden="true"
-            >1</span>
-            <span>Pengaturan &amp; Jadwal</span>
-          </button>
-
           <button
             id="event-tab-students"
             type="button"
@@ -359,7 +338,7 @@ watch(
               v-else
               class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
               aria-hidden="true"
-            >2</span>
+            >1</span>
             <span>Data Peserta ({{ students.length }}{{ !isPro ? `/${freeLimit}` : '' }})</span>
           </button>
 
@@ -378,29 +357,43 @@ watch(
               v-else
               class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
               aria-hidden="true"
-            >3</span>
+            >2</span>
             <span>Dokumen &amp; Cetak</span>
           </button>
+
+          <button
+            id="event-tab-share"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'share'"
+            aria-controls="event-panel-share"
+            :class="activeTab === 'share' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
+            class="inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition"
+            @click="selectTab('share')"
+          >
+            <span
+              class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-surface border border-hairline text-[10px] font-bold text-ink-muted"
+              aria-hidden="true"
+            >3</span>
+            <span>Bagikan &amp; WA</span>
+          </button>
+
+          <div class="my-2.5 ml-auto hidden w-px bg-hairline sm:block" aria-hidden="true" />
+
+          <button
+            id="event-tab-portal"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'portal'"
+            aria-controls="event-panel-portal"
+            :class="activeTab === 'portal' ? 'border-primary text-primary font-bold' : 'border-transparent text-ink-muted hover:text-ink'"
+            class="inline-flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm whitespace-nowrap transition"
+            @click="selectTab('portal')"
+          >
+            <Settings class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Pengaturan</span>
+          </button>
         </div>
-      </div>
-      <div
-        v-show="activeTab === 'portal'"
-        id="event-panel-portal"
-        role="tabpanel"
-        aria-labelledby="event-tab-portal"
-      >
-        <DashboardEventPortalTab
-          :event-id="eventId"
-          :evt="evt"
-          :school="school"
-          :portal-form="portalForm"
-          :skl-form="sklForm"
-          :primary-key-label="primaryKeyLabel"
-          :secondary-key-mode="secondaryKeyMode"
-          :secondary-key-label="secondaryKeyLabel"
-          @notify="notify"
-          @refresh="refresh"
-        />
       </div>
 
       <div
@@ -436,6 +429,46 @@ watch(
           :students="students"
           :portal-form="portalForm"
           :skl-form="sklForm"
+          @notify="notify"
+          @refresh="refresh"
+        />
+      </div>
+
+      <div
+        v-show="activeTab === 'share'"
+        id="event-panel-share"
+        role="tabpanel"
+        aria-labelledby="event-tab-share"
+      >
+        <DashboardEventShareTab
+          :event-id="eventId"
+          :evt="evt"
+          :school="school"
+          :portal-form="portalForm"
+          :skl-form="sklForm"
+          :primary-key-label="primaryKeyLabel"
+          :secondary-key-mode="secondaryKeyMode"
+          :secondary-key-label="secondaryKeyLabel"
+          @notify="notify"
+          @refresh="refresh"
+        />
+      </div>
+
+      <div
+        v-show="activeTab === 'portal'"
+        id="event-panel-portal"
+        role="tabpanel"
+        aria-labelledby="event-tab-portal"
+      >
+        <DashboardEventPortalTab
+          :event-id="eventId"
+          :evt="evt"
+          :school="school"
+          :portal-form="portalForm"
+          :skl-form="sklForm"
+          :primary-key-label="primaryKeyLabel"
+          :secondary-key-mode="secondaryKeyMode"
+          :secondary-key-label="secondaryKeyLabel"
           @notify="notify"
           @refresh="refresh"
         />

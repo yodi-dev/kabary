@@ -88,12 +88,16 @@ async function downloadExcelTemplate() {
     'Kelas',
     'No Peserta',
     'Status',
-    'Nomor Surat',
-    'Nilai: Pendidikan Agama',
-    'Nilai: Bahasa Indonesia',
-    'Nilai: Matematika',
-    'Catatan'
+    'Nomor Surat'
   )
+  if (preset.includeGradesInTemplate) {
+    headers.push(
+      'Nilai: Pendidikan Agama',
+      'Nilai: Bahasa Indonesia',
+      'Nilai: Matematika'
+    )
+  }
+  headers.push('Catatan')
 
   const sampleRow1: Record<string, unknown> = {
     [pkLabel]: '0134567890',
@@ -118,22 +122,32 @@ async function downloadExcelTemplate() {
     'No Peserta': '01-001-001',
     Status: preset.defaultPositiveStatus,
     'Nomor Surat': '',
-    'Nilai: Pendidikan Agama': 90,
-    'Nilai: Bahasa Indonesia': 89,
-    'Nilai: Matematika': 87,
-    Catatan: ''
+    ...(preset.includeGradesInTemplate
+      ? {
+          'Nilai: Pendidikan Agama': 90,
+          'Nilai: Bahasa Indonesia': 89,
+          'Nilai: Matematika': 87
+        }
+      : {}),
+    Catatan: preset.includeGradesInTemplate ? '' : 'Wali Kelas: Ibu Sari · Ruang 04'
   })
 
   Object.assign(sampleRow2, {
     'Tempat Lahir': 'Bantul',
     Kelas: 'VI-B',
     'No Peserta': '01-002-014',
-    Status: 'DITUNDA',
+    Status: preset.includeGradesInTemplate ? 'DITUNDA' : preset.defaultPositiveStatus,
     'Nomor Surat': '',
-    'Nilai: Pendidikan Agama': '',
-    'Nilai: Bahasa Indonesia': '',
-    'Nilai: Matematika': '',
-    Catatan: 'Harap melengkapi berkas administrasi'
+    ...(preset.includeGradesInTemplate
+      ? {
+          'Nilai: Pendidikan Agama': '',
+          'Nilai: Bahasa Indonesia': '',
+          'Nilai: Matematika': ''
+        }
+      : {}),
+    Catatan: preset.includeGradesInTemplate
+      ? 'Harap melengkapi berkas administrasi'
+      : 'Wali Kelas: Bapak Budi · Ruang 05'
   })
 
   const ws = XLSX.utils.json_to_sheet([sampleRow1, sampleRow2], { header: headers })
@@ -276,7 +290,9 @@ async function handleFileSelect(e: Event) {
       defval: ''
     })
     parsedPreview.value = parseSpreadsheetRows(rawRows, {
-      secondaryKeyMode: props.secondaryKeyMode
+      secondaryKeyMode: props.secondaryKeyMode,
+      primaryKeyLabel: props.primaryKeyLabel,
+      secondaryKeyLabel: props.secondaryKeyLabel
     })
   } catch {
     emit('notify', 'Gagal membaca file Excel. Pastikan file tidak rusak atau terproteksi kata sandi.', 'error')
@@ -476,24 +492,6 @@ async function confirmPurgeStudents() {
 
 <template>
   <div class="space-y-6">
-    <!-- Active Verification Key Info Banner -->
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-primary-soft/60 px-4 py-3 text-xs">
-      <p class="text-ink">
-        <strong>Kunci Cek Aktif:</strong>
-        <span class="font-mono font-semibold text-primary">
-          {{ primaryKeyLabel }}<template v-if="secondaryKeyMode !== 'NONE'"> + {{ secondaryKeyLabel }}</template>
-        </span>
-        <span class="text-ink-muted"> — pastikan template Excel diunduh setelah kunci cek sesuai.</span>
-      </p>
-      <button
-        type="button"
-        class="shrink-0 font-semibold text-primary hover:underline"
-        @click="emit('openPortalTab')"
-      >
-        Ubah Kunci Cek &rarr;
-      </button>
-    </div>
-
     <!-- Import Action Box -->
     <div class="rounded-2xl border border-hairline bg-surface p-6 shadow-sm">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -638,7 +636,7 @@ async function confirmPurgeStudents() {
         </div>
       </div>
 
-      <search class="mb-4 flex flex-col gap-2.5 sm:flex-row">
+      <div role="search" class="mb-4 flex flex-col gap-2.5 sm:flex-row">
         <input
           v-model="searchQuery"
           type="search"
@@ -658,7 +656,7 @@ async function confirmPurgeStudents() {
           <option value="PENDING">Status Tunda / Cadangan</option>
           <option value="NEGATIVE">Status Tidak Lulus / Belum Diterima</option>
         </select>
-      </search>
+      </div>
 
       <div v-if="filteredStudents.length === 0" class="rounded-xl border border-dashed border-hairline py-10 text-center text-sm text-ink-muted">
         Belum ada data peserta yang sesuai. Silakan unduh template Excel atau tambah peserta secara manual.
